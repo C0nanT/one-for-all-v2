@@ -3,11 +3,12 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::numeric::Decimal;
 use laravel::prelude::*;
+use laravel::time::civil::Date;
 use laravel::validation::ValidatesRequest;
 use serde::Serialize;
 use std::collections::HashMap;
 
-use crate::models::{PayableAccount, PayableAccountPayment, User};
+use crate::models::{PayableAccount, PayableAccountNote, PayableAccountPayment, User};
 use crate::period;
 
 #[laravel::query]
@@ -36,6 +37,61 @@ struct PaymentRow {
 struct Payer {
     id: u64,
     name: String,
+}
+
+#[derive(Serialize)]
+struct NoteRow {
+    id: u64,
+    payable_account_id: u64,
+    /// `None` when the account was deleted.
+    account_name: Option<String>,
+    author: Author,
+    text: String,
+    amount: Decimal,
+    date: Date,
+}
+
+#[derive(Serialize)]
+struct Author {
+    id: u64,
+    name: String,
+}
+
+impl NoteRow {
+    fn new(note: PayableAccountNote) -> Self {
+        Self {
+            id: note.id,
+            payable_account_id: note.payable_account_id,
+            account_name: note
+                .payable_account
+                .deleted_at
+                .is_none()
+                .then(|| note.payable_account.name.clone()),
+            author: Author {
+                id: note.user.id,
+                name: note.user.name.clone(),
+            },
+            text: note.text,
+            amount: note.amount,
+            date: note.date,
+        }
+    }
+}
+
+/// The month's notes, newest first.
+async fn notes_of(period: Date) -> laravel::Result<Vec<NoteRow>> {
+    let notes = PayableAccountNote::query()
+        .with(PayableAccountNote::payable_account)
+        .with(PayableAccountNote::user)
+        .filter(PayableAccountNote::deleted_at.is_null())
+        .filter(PayableAccountNote::date.ge(period))
+        .filter(PayableAccountNote::date.le(period.last_of_month()))
+        .order_by(PayableAccountNote::date.desc())
+        .order_by(PayableAccountNote::id.desc())
+        .get()
+        .await?;
+
+    Ok(notes.into_iter().map(NoteRow::new).collect())
 }
 
 #[derive(Serialize)]
@@ -198,6 +254,8 @@ pub async fn index(Query(query): Query<PeriodQuery>) -> laravel::Result<Page> {
         })
         .collect();
 
+    let notes = notes_of(period).await?;
+
     head::merge(Head::new().title("Accounts payable"));
 
     Ok(inertia::render(
@@ -207,6 +265,8 @@ pub async fn index(Query(query): Query<PeriodQuery>) -> laravel::Result<Page> {
             min_period => period::format(period::MINIMUM),
             accounts => accounts,
             summary => summary,
+            notes => notes,
+            today => period::today()?,
             users => users,
         },
     ))
