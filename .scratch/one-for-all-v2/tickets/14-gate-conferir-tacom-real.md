@@ -17,7 +17,7 @@ Status: ready-for-agent
 - [x] Um cartão real foi cadastrado, e o saldo confere com o do site ou aplicativo da Tacom
 - [x] Atualizar mudou o horário; reabrir a tela mostrou Cached
 - [x] Com a senha errada de propósito, apareceu a mensagem de erro no cartão
-- [ ] O log dessa falha não contém senha, token, CPF nem número do cartão
+- [x] O log dessa falha não contém senha, token, CPF nem número do cartão
 - [ ] O cartão de teste foi excluído, para o banco estar vazio na importação
 
 > Nota (25/12/2026): a conferência foi feita com os cartões reais já importados da v1, a pedido do operador. Não houve cartão de teste, e o banco estava vazio na importação.
