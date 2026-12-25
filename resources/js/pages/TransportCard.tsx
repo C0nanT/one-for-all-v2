@@ -5,6 +5,7 @@ import Button from '@/components/Button';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import Dialog from '@/components/Dialog';
 import Field from '@/components/Field';
+import { formatMoney } from '@/lib/money';
 
 interface Card {
     id: number;
@@ -29,7 +30,6 @@ type BalanceState =
 const UNAVAILABLE = 'Unable to fetch transport card balance. Please try again later.';
 const SESSION_EXPIRED = 'Your session has expired. Reload the page to log in again.';
 
-const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const dateTime = new Intl.DateTimeFormat('pt-BR', {
     dateStyle: 'short',
     timeStyle: 'medium',
@@ -103,7 +103,7 @@ function CardBalance({ card }: { card: Card }) {
             )}
             {state.status === 'loaded' && (
                 <>
-                    <p className="text-2xl font-semibold">{money.format(Number(state.balance.balance))}</p>
+                    <p className="text-2xl font-semibold">{formatMoney(state.balance.balance)}</p>
                     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
                         <dt className="text-muted-foreground">Holder</dt>
                         <dd className="break-words">{state.balance.holder_name ?? '—'}</dd>
