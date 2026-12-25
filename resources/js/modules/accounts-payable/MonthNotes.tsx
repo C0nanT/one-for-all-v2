@@ -6,9 +6,10 @@ import Button from '@/shared/components/Button';
 import Dialog from '@/shared/components/Dialog';
 import Field from '@/shared/components/Field';
 import Icon from '@/shared/components/Icon';
-import MoneyField from '@/shared/components/MoneyField';
+import MoneyField from '@/modules/accounts-payable/MoneyField';
 import { shortDate } from '@/modules/accounts-payable/date';
-import { amountToDigits, formatMoney } from '@/shared/lib/money';
+import { amountToDigits } from '@/modules/accounts-payable/money';
+import { formatMoney } from '@/shared/lib/money';
 import type { Note, UserOption } from '@/modules/accounts-payable/types';
 
 interface AccountOption {
