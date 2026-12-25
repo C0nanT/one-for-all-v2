@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Button from '@/components/Button';
 import Dialog from '@/components/Dialog';
 import Field from '@/components/Field';
+import PaymentActions from '@/components/PaymentActions';
 import PaymentForm, { type Payment, type UserOption } from '@/components/PaymentForm';
 import { formatMoney } from '@/lib/money';
 
@@ -112,6 +113,16 @@ export default function AccountsPayable({ period, min_period, accounts, users }:
                                                 >
                                                     Pay
                                                 </Button>
+                                            )}
+                                            {account.payment && (
+                                                <PaymentActions
+                                                    key={account.payment.id}
+                                                    accountId={account.id}
+                                                    accountName={account.name}
+                                                    payment={account.payment}
+                                                    users={users}
+                                                    period={period}
+                                                />
                                             )}
                                         </div>
                                     </td>
