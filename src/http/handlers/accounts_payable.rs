@@ -1,3 +1,4 @@
+use laravel::db;
 use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
@@ -8,8 +9,8 @@ use laravel::validation::ValidatesRequest;
 use serde::Serialize;
 use std::collections::HashMap;
 
-use crate::models::{PayableAccount, PayableAccountNote, PayableAccountPayment, User};
-use crate::period;
+use crate::models::{PayableAccount, PayableAccountNote, PayableAccountPayment};
+use crate::support::period;
 
 #[laravel::query]
 pub struct PeriodQuery {
@@ -94,7 +95,7 @@ async fn notes_of(period: Date) -> laravel::Result<Vec<NoteRow>> {
     Ok(notes.into_iter().map(NoteRow::new).collect())
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, db::FromRow)]
 struct UserOption {
     id: u64,
     name: String,
@@ -182,7 +183,7 @@ impl Summary {
 }
 
 #[laravel::input(fills = PayableAccount)]
-#[validate(anyone)]
+#[validate(authenticated)]
 pub struct NewAccount {
     #[validate(required, max_length(80))]
     name: String,
@@ -241,18 +242,12 @@ pub async fn index(Query(query): Query<PeriodQuery>) -> laravel::Result<Page> {
     // Stable, so each group stays in name order.
     accounts.sort_by_key(|account| account.payment.is_some());
 
-    let users: Vec<UserOption> = User::query()
-        .order_by(User::name)
-        .order_by(User::id)
+    let users: Vec<UserOption> = db::table("users")
+        .select(["id", "name", "email"])
+        .order_by("name")
+        .order_by("id")
         .get()
-        .await?
-        .into_iter()
-        .map(|user| UserOption {
-            id: user.id,
-            name: user.name,
-            email: user.email,
-        })
-        .collect();
+        .await?;
 
     let notes = notes_of(period).await?;
 

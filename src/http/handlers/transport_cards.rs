@@ -4,10 +4,10 @@ use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::validation::Sometimes;
+use laravel::validation::{Field, RuleError, Sometimes, ValidationRule};
 
 use crate::models::{TransportCard, TransportCardBalance};
-use crate::period;
+use crate::support::period;
 
 #[laravel::input(fills = TransportCard)]
 #[validate(authenticated)]
@@ -20,18 +20,9 @@ pub struct StoreTransportCard {
     username: String,
     #[validate(required, max_length(255))]
     password: String,
-    #[validate(
-        required,
-        regex(r"\A[0-9]+\z").message("The :attribute field must contain only digits."),
-        max_length(50)
-    )]
+    #[validate(required, Digits, max_length(50))]
     card_number: String,
-    #[validate(
-        required,
-        regex(r"\A[0-9]+\z").message("The :attribute field must contain only digits."),
-        max_length(14),
-        label = "CPF"
-    )]
+    #[validate(required, Digits, max_length(14), label = "CPF")]
     cpf: String,
 }
 
@@ -46,19 +37,22 @@ pub struct UpdateTransportCard {
     username: Sometimes<String>,
     #[validate(required, max_length(255))]
     password: Sometimes<String>,
-    #[validate(
-        required,
-        regex(r"\A[0-9]+\z").message("The :attribute field must contain only digits."),
-        max_length(50)
-    )]
+    #[validate(required, Digits, max_length(50))]
     card_number: Sometimes<String>,
-    #[validate(
-        required,
-        regex(r"\A[0-9]+\z").message("The :attribute field must contain only digits."),
-        max_length(14),
-        label = "CPF"
-    )]
+    #[validate(required, Digits, max_length(14), label = "CPF")]
     cpf: Sometimes<String>,
+}
+
+/// Text, since a card number and a CPF may start with zeros.
+struct Digits;
+
+impl ValidationRule for Digits {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        match field.value.and_then(|value| value.as_str()) {
+            Some(text) if text.bytes().all(|byte| byte.is_ascii_digit()) => Ok(()),
+            _ => Err(field.reject("The :attribute field must contain only digits.")),
+        }
+    }
 }
 
 pub async fn index() -> laravel::Result<Page> {

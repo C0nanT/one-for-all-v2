@@ -6,10 +6,10 @@ use laravel::time::civil::Date;
 use laravel::validation::{Rule, Rules, Sometimes, ValidatesRequest};
 
 use crate::models::{PayableAccount, PayableAccountNote, User};
-use crate::money::Money;
+use crate::rules::Money;
 
 #[laravel::input(fills = PayableAccountNote)]
-#[validate(anyone)]
+#[validate(authenticated)]
 pub struct NewNote {
     #[validate(required, exists(PayableAccount::id, filter = PayableAccount::deleted_at.is_null()))]
     payable_account_id: u64,
