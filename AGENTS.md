@@ -29,7 +29,7 @@ The code is organized by project: each one is a module that owns its routes, han
 - A page follows the rules of the module whose Rust code renders it, by the name in `inertia::render("PageName", ..)`; write that name as a literal. A page that no module renders, such as `Error`, is generic and may use only the shared area.
 - Keep items private unless the module's root or the tests need them.
 
-Code belongs in the shared area only when two or more modules use it. Until then it stays in the module that uses it.
+Code belongs in the shared area only when two or more modules use it, or the whole application does: application-wide wiring (the Inertia middleware, the layout, the notices) and generic interface pieces. Otherwise it stays in the module that uses it.
 
 The boundary test cannot see the database, so check these in review:
 
