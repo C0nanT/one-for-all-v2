@@ -86,7 +86,7 @@ async fn notes_of(period: Date) -> laravel::Result<Vec<NoteRow>> {
     let notes = PayableAccountNote::query()
         .with(PayableAccountNote::payable_account)
         .with(PayableAccountNote::user)
-        .filter(PayableAccountNote::deleted_at.is_null())
+        .filter(PayableAccountNote::is_active())
         .filter(PayableAccountNote::date.ge(period))
         .filter(PayableAccountNote::date.le(period.last_of_month()))
         .order_by(PayableAccountNote::date.desc())
@@ -162,7 +162,7 @@ pub async fn index(Query(query): Query<PeriodQuery>) -> laravel::Result<Page> {
     let summary = Summary::new(payments.values());
 
     let mut accounts: Vec<AccountRow> = PayableAccount::query()
-        .filter(PayableAccount::deleted_at.is_null())
+        .filter(PayableAccount::is_active())
         .order_by(PayableAccount::name)
         .order_by(PayableAccount::id)
         .get()
