@@ -3,8 +3,8 @@ import { useState } from 'react';
 
 import Button from '@/shared/components/Button';
 import Field from '@/shared/components/Field';
-import MoneyField from '@/shared/components/MoneyField';
-import { amountToDigits } from '@/shared/lib/money';
+import MoneyField from '@/modules/accounts-payable/MoneyField';
+import { amountToDigits } from '@/modules/accounts-payable/money';
 import type { Payment, UserOption } from '@/modules/accounts-payable/types';
 
 interface Props {
