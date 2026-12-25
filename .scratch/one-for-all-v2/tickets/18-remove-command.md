@@ -10,7 +10,7 @@
 
 **Blocked by:** `17-gate-make-the-switch`
 
-Status: ready-for-agent
+Status: replaced by `../../modular-monolith/tickets/01-remove-v1-import.md`
 
 - [ ] The command, the second connection, the v1 variables in the example environment, and the import tests and fixtures were removed
 - [ ] No dependency used only by the import remains

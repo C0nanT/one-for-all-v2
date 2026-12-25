@@ -17,4 +17,3 @@
   ```
 
 - [ ] Store the v1 `APP_KEY` outside the project and remove `APP_KEY_V1` from `.env` (ticket 17).
-- [ ] Remove the import command (ticket 18).
