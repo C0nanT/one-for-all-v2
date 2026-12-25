@@ -1,4 +1,4 @@
-use app::http::handlers::sessions;
+use app::modules::home::handlers::sessions;
 use app::modules::transport_card::handlers::transport_cards;
 use app::modules::transport_card::models::TransportCard;
 use app::shared::User;

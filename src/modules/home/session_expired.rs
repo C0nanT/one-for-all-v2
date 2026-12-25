@@ -2,7 +2,7 @@ use laravel::http::{Next, Request, Response, middleware};
 use laravel::inertia;
 use laravel::prelude::*;
 
-use crate::http::handlers::sessions;
+use crate::modules::home::handlers::sessions;
 use crate::shared::User;
 
 const NOTICE: &str = "Your session has expired. Please try again.";
