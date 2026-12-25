@@ -44,7 +44,7 @@ pub struct TacomError {
 }
 
 impl TacomError {
-    pub fn is_timeout(&self) -> bool {
+    pub(super) fn is_timeout(&self) -> bool {
         matches!(self.reason, Reason::Timeout)
     }
 }

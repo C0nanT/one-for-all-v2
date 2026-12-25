@@ -19,7 +19,7 @@ pub struct TransportCard {
 
 impl TransportCard {
     /// What Tacom tells cards apart by, so a balance only holds while these stay the same.
-    pub fn tacom_identity(&self) -> [&str; 3] {
+    pub(crate) fn tacom_identity(&self) -> [&str; 3] {
         [&self.username, &self.card_number, &self.cpf]
     }
 }
