@@ -1,10 +1,11 @@
 import { Form, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import Button from '@/components/Button';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import Dialog from '@/components/Dialog';
 import Field from '@/components/Field';
+import { formatMoney } from '@/lib/money';
 
 interface Card {
     id: number;
@@ -13,6 +14,110 @@ interface Card {
     username: string;
     card_number: string;
     cpf: string;
+}
+
+interface Balance {
+    balance: string;
+    fetched_at: string;
+    holder_name: string | null;
+}
+
+type BalanceState =
+    | { status: 'loading' }
+    | { status: 'loaded'; balance: Balance }
+    | { status: 'failed'; message: string };
+
+const UNAVAILABLE = 'Unable to fetch transport card balance. Please try again later.';
+const SESSION_EXPIRED = 'Your session has expired. Reload the page to log in again.';
+
+const dateTime = new Intl.DateTimeFormat('pt-BR', {
+    dateStyle: 'short',
+    timeStyle: 'medium',
+    timeZone: 'America/Sao_Paulo',
+});
+
+async function fetchBalance(cardId: number, signal: AbortSignal): Promise<BalanceState> {
+    try {
+        const response = await fetch(`/transport-card/${cardId}/balance`, {
+            headers: { Accept: 'application/json' },
+            signal,
+        });
+
+        if (response.ok) {
+            return { status: 'loaded', balance: (await response.json()) as Balance };
+        }
+
+        if (response.status === 401) {
+            return { status: 'failed', message: SESSION_EXPIRED };
+        }
+
+        if (response.status === 502 || response.status === 504) {
+            const { message } = (await response.json()) as { message?: string };
+
+            return { status: 'failed', message: message ?? UNAVAILABLE };
+        }
+    } catch {
+        // No connection, or a proxy's answer that isn't JSON, reads the same to the operator.
+    }
+
+    return { status: 'failed', message: UNAVAILABLE };
+}
+
+/** Give it a `key` with the fields that identify the card at Tacom, so editing them fetches again. */
+function CardBalance({ card }: { card: Card }) {
+    const [state, setState] = useState<BalanceState>({ status: 'loading' });
+    const [attempt, setAttempt] = useState(1);
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        void fetchBalance(card.id, controller.signal).then((next) => {
+            if (!controller.signal.aborted) {
+                setState(next);
+            }
+        });
+
+        return () => controller.abort();
+    }, [card.id, attempt]);
+
+    function retry() {
+        setState({ status: 'loading' });
+        setAttempt(attempt + 1);
+    }
+
+    return (
+        <div aria-live="polite" aria-busy={state.status === 'loading'} className="flex flex-col gap-2 text-sm">
+            {state.status === 'loading' && <p className="text-muted-foreground">Fetching balance…</p>}
+            {state.status === 'failed' && (
+                <>
+                    <p className="text-destructive">{state.message}</p>
+                    <Button
+                        variant="outline"
+                        className="self-start"
+                        aria-label={`Try again for ${card.name}`}
+                        onClick={retry}
+                    >
+                        Try again
+                    </Button>
+                </>
+            )}
+            {state.status === 'loaded' && (
+                <>
+                    <p className="text-2xl font-semibold">{formatMoney(state.balance.balance)}</p>
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                        <dt className="text-muted-foreground">Holder</dt>
+                        <dd className="break-words">{state.balance.holder_name ?? '—'}</dd>
+                        <dt className="text-muted-foreground">Last update</dt>
+                        <dd>
+                            <time dateTime={state.balance.fetched_at}>
+                                {dateTime.format(new Date(state.balance.fetched_at))}
+                            </time>
+                        </dd>
+                    </dl>
+                </>
+            )}
+        </div>
+    );
 }
 
 function CardForm({ card, onClose }: { card?: Card; onClose: () => void }) {
@@ -120,6 +225,7 @@ function CardBlock({ card, onEdit, onDelete }: { card: Card; onEdit: () => void;
                 <dt className="text-muted-foreground">Username</dt>
                 <dd className="break-all">{card.username}</dd>
             </dl>
+            <CardBalance key={[card.card_number, card.cpf, card.username].join('|')} card={card} />
             <div className="mt-auto flex justify-end gap-2">
                 <Button variant="outline" aria-label={`Edit ${card.name}`} onClick={onEdit}>
                     Edit
