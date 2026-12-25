@@ -12,12 +12,12 @@
 
 **Blocked by:** `05-registrar-pagamento`
 
-Status: ready-for-agent
+Status: ready-for-human
 
-- [ ] O formulário de edição abre preenchido e envia todos os campos, com as mesmas validações do registro
-- [ ] Salvar mantendo o mês funciona; mudar para mês ocupado pela mesma conta dá erro no período
-- [ ] Mudar o valor para zero permite tirar o pagador
-- [ ] Pagamento acessado por outra conta dá 404, ao editar e ao excluir; conta excluída também
-- [ ] Excluir pede confirmação e apaga o registro de vez
-- [ ] Depois de excluir, a conta volta a Unpaid e aceita novo pagamento no mesmo mês
-- [ ] Lista e resumo refletem a mudança, sem sair do mês da tela
+- [x] O formulário de edição abre preenchido e envia todos os campos, com as mesmas validações do registro
+- [x] Salvar mantendo o mês funciona; mudar para mês ocupado pela mesma conta dá erro no período
+- [x] Mudar o valor para zero permite tirar o pagador
+- [x] Pagamento acessado por outra conta dá 404, ao editar e ao excluir; conta excluída também
+- [x] Excluir pede confirmação e apaga o registro de vez
+- [x] Depois de excluir, a conta volta a Unpaid e aceita novo pagamento no mesmo mês
+- [x] Lista e resumo refletem a mudança, sem sair do mês da tela

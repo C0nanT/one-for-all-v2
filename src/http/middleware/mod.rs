@@ -1,11 +1,5 @@
 mod handle_inertia_requests;
-
-use laravel::http::{Next, middleware};
-use laravel::prelude::*;
+mod session_expired;
 
 pub use handle_inertia_requests::HandleInertiaRequests;
-
-#[middleware]
-pub async fn example_middleware(request: Request, next: Next) -> Response {
-    next.run(request).await
-}
+pub use session_expired::{notify_expired_session, notify_expired_token, redirect_expired_token};

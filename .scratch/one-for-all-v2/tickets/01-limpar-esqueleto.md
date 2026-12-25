@@ -12,11 +12,11 @@
 
 **Blocked by:** None (can start immediately)
 
-Status: ready-for-agent
+Status: ready-for-human
 
-- [ ] Nenhum código de exemplo do esqueleto permanece, nem os testes que o cobriam
-- [ ] Redis, SQS e o processo de fila não são necessários para rodar o ambiente de desenvolvimento
-- [ ] O seeder padrão não cria usuário
-- [ ] Página inexistente mostra a página de erro comum, com status 404 e sem detalhe técnico
-- [ ] A verificação de saúde responde sem login, com teste
-- [ ] Os comandos do CI passam localmente: formatação, clippy sem avisos, testes, typecheck, check e build do frontend
+- [x] Nenhum código de exemplo do esqueleto permanece, nem os testes que o cobriam
+- [x] Redis, SQS e o processo de fila não são necessários para rodar o ambiente de desenvolvimento
+- [x] O seeder padrão não cria usuário
+- [x] Página inexistente mostra a página de erro comum, com status 404 e sem detalhe técnico
+- [x] A verificação de saúde responde sem login, com teste
+- [x] Os comandos do CI passam localmente: formatação, clippy sem avisos, testes, typecheck, check e build do frontend

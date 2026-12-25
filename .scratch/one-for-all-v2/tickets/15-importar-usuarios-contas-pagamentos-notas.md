@@ -13,17 +13,17 @@
 
 **Blocked by:** `09-notas`
 
-Status: ready-for-agent
+Status: ready-for-human
 
-- [ ] O isolamento dos testes com duas conexões foi verificado na documentação antes de escrevê-los
-- [ ] Origem lida por `V1_DATABASE_URL`, em modo somente leitura
-- [ ] Ids, valores, períodos, exclusões lógicas e datas de criação e alteração iguais aos da origem
-- [ ] Usuário importado entra com a senha antiga
-- [ ] O total de um mês com conta excluída é igual ao da origem
-- [ ] Destino não vazio é recusado sem gravar nada
-- [ ] A simulação faz as conferências e não grava nada
-- [ ] Falha no meio ou divergência no resumo desfaz tudo e devolve código de erro
-- [ ] Pagamento fora do dia 01 interrompe e informa o id; pagamento com exclusão lógica é ignorado e informado
-- [ ] O resumo traz contagens por tabela e total de pagamentos por mês nos dois bancos
-- [ ] Criar registro depois da importação funciona em todas as tabelas, inclusive as que ficaram vazias
-- [ ] A saída não contém senha nem hash
+- [x] O isolamento dos testes com duas conexões foi verificado na documentação antes de escrevê-los
+- [x] Origem lida por `V1_DATABASE_URL`, em modo somente leitura
+- [x] Ids, valores, períodos, exclusões lógicas e datas de criação e alteração iguais aos da origem
+- [x] Usuário importado entra com a senha antiga
+- [x] O total de um mês com conta excluída é igual ao da origem
+- [x] Destino não vazio é recusado sem gravar nada
+- [x] A simulação faz as conferências e não grava nada
+- [x] Falha no meio ou divergência no resumo desfaz tudo e devolve código de erro
+- [x] Pagamento fora do dia 01 interrompe e informa o id; pagamento com exclusão lógica é ignorado e informado
+- [x] O resumo traz contagens por tabela e total de pagamentos por mês nos dois bancos
+- [x] Criar registro depois da importação funciona em todas as tabelas, inclusive as que ficaram vazias
+- [x] A saída não contém senha nem hash

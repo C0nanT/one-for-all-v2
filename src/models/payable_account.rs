@@ -1,0 +1,28 @@
+use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::time::Timestamp;
+
+/// A recurring account. Deletion is logical, and no query or route binding filters it for you.
+#[model]
+pub struct PayableAccount {
+    pub id: u64,
+    pub name: String,
+    pub deleted_at: Option<Timestamp>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+impl PayableAccount {
+    /// A deleted account answers 404 to any operation on it.
+    pub fn abort_if_deleted(&self) -> laravel::Result<()> {
+        laravel::abort_if(self.deleted_at.is_some(), 404)
+    }
+}
+
+#[factory(PayableAccount)]
+pub struct PayableAccountFactory;
+
+impl PayableAccountFactory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<PayableAccount> {
+        create!(PayableAccount { name: fake.name() })
+    }
+}

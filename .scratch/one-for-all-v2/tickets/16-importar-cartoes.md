@@ -13,14 +13,14 @@
 
 **Blocked by:** `15-importar-usuarios-contas-pagamentos-notas`, `13-cache-diario-e-atualizacao`
 
-Status: ready-for-agent
+Status: ready-for-human
 
-- [ ] Um valor cifrado pelo Laravel PHP, com chave de teste, é decifrado corretamente
-- [ ] A chave antiga vem de `APP_KEY_V1` e não entra na lista de chaves anteriores do framework
-- [ ] Depois de importar, a Tacom falsa recebe a senha original
-- [ ] Senha no formato serializado do PHP é extraída, inclusive com acento; senha comum parecida com esse formato não é alterada
-- [ ] Chave errada ou senha ilegível interrompe, não grava nada e lista os ids de todos os cartões com problema
-- [ ] Número ou CPF com caractere que não é dígito é importado como está, com aviso
-- [ ] Cartões e saldos entram na conferência de destino vazio; saldos da v1 não são levados
-- [ ] Cartões entram na simulação, no resumo e no ajuste das sequências
-- [ ] A saída não contém senha, CPF nem número de cartão
+- [x] Um valor cifrado pelo Laravel PHP, com chave de teste, é decifrado corretamente
+- [x] A chave antiga vem de `APP_KEY_V1` e não entra na lista de chaves anteriores do framework
+- [x] Depois de importar, a Tacom falsa recebe a senha original
+- [x] Senha no formato serializado do PHP é extraída, inclusive com acento; senha comum parecida com esse formato não é alterada
+- [x] Chave errada ou senha ilegível interrompe, não grava nada e lista os ids de todos os cartões com problema
+- [x] Número ou CPF com caractere que não é dígito é importado como está, com aviso
+- [x] Cartões e saldos entram na conferência de destino vazio; saldos da v1 não são levados
+- [x] Cartões entram na simulação, no resumo e no ajuste das sequências
+- [x] A saída não contém senha, CPF nem número de cartão

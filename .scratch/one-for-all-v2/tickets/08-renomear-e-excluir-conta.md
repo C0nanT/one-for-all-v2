@@ -12,9 +12,9 @@
 
 **Blocked by:** `06-resumo-do-mes`
 
-Status: ready-for-agent
+Status: ready-for-human
 
-- [ ] Renomear exige nome de até 80 caracteres e mantém pagamentos e status
-- [ ] Excluir pede confirmação e é exclusão lógica
-- [ ] Conta excluída some de todos os meses, e seus pagamentos continuam no total e na soma por pessoa
-- [ ] Renomear, pagar ou excluir de novo uma conta excluída dá 404
+- [x] Renomear exige nome de até 80 caracteres e mantém pagamentos e status
+- [x] Excluir pede confirmação e é exclusão lógica
+- [x] Conta excluída some de todos os meses, e seus pagamentos continuam no total e na soma por pessoa
+- [x] Renomear, pagar ou excluir de novo uma conta excluída dá 404

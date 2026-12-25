@@ -12,14 +12,14 @@
 
 **Blocked by:** `03-layout-menu-tema-avisos`
 
-Status: ready-for-agent
+Status: ready-for-human
 
-- [ ] Cria com as regras de campo da spec; descrição é opcional; cartões repetidos são aceitos
-- [ ] Lista por nome e mostra um convite quando não há cartões
-- [ ] Número e CPF aceitam só dígitos e preservam zeros à esquerda
-- [ ] A senha no banco não é legível e não aparece em nenhuma resposta, nem cifrada
-- [ ] Editar sem senha mantém a anterior; senha vazia enviada ao servidor é recusada; descrição pode ser apagada
-- [ ] A senha não é aparada
-- [ ] Um cartão com senha ilegível no banco não derruba a lista, e editar a senha o conserta
-- [ ] Excluir pede confirmação e é definitivo
-- [ ] Testes e factories usam só dados fictícios
+- [x] Cria com as regras de campo da spec; descrição é opcional; cartões repetidos são aceitos
+- [x] Lista por nome e mostra um convite quando não há cartões
+- [x] Número e CPF aceitam só dígitos e preservam zeros à esquerda
+- [x] A senha no banco não é legível e não aparece em nenhuma resposta, nem cifrada
+- [x] Editar sem senha mantém a anterior; senha vazia enviada ao servidor é recusada; descrição pode ser apagada
+- [x] A senha não é aparada
+- [x] Um cartão com senha ilegível no banco não derruba a lista, e editar a senha o conserta
+- [x] Excluir pede confirmação e é definitivo
+- [x] Testes e factories usam só dados fictícios
