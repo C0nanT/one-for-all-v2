@@ -19,6 +19,7 @@ interface Card {
 interface Balance {
     balance: string;
     fetched_at: string;
+    cached: boolean;
     holder_name: string | null;
 }
 
@@ -36,10 +37,19 @@ const dateTime = new Intl.DateTimeFormat('pt-BR', {
     timeZone: 'America/Sao_Paulo',
 });
 
-async function fetchBalance(cardId: number, signal: AbortSignal): Promise<BalanceState> {
+/** The header Laravel checks on a `fetch` that changes something. */
+function csrfHeader(): Record<string, string> {
+    const token = /(?:^|; )XSRF-TOKEN=([^;]*)/.exec(document.cookie)?.[1];
+
+    return token ? { 'X-XSRF-TOKEN': decodeURIComponent(token) } : {};
+}
+
+/** A `refresh` asks Tacom even when there is a balance from today. */
+async function fetchBalance(cardId: number, refresh: boolean, signal: AbortSignal): Promise<BalanceState> {
     try {
         const response = await fetch(`/transport-card/${cardId}/balance`, {
-            headers: { Accept: 'application/json' },
+            method: refresh ? 'PUT' : 'GET',
+            headers: { Accept: 'application/json', ...(refresh && csrfHeader()) },
             signal,
         });
 
@@ -47,7 +57,7 @@ async function fetchBalance(cardId: number, signal: AbortSignal): Promise<Balanc
             return { status: 'loaded', balance: (await response.json()) as Balance };
         }
 
-        if (response.status === 401) {
+        if (response.status === 401 || response.status === 403) {
             return { status: 'failed', message: SESSION_EXPIRED };
         }
 
@@ -66,44 +76,39 @@ async function fetchBalance(cardId: number, signal: AbortSignal): Promise<Balanc
 /** Give it a `key` with the fields that identify the card at Tacom, so editing them fetches again. */
 function CardBalance({ card }: { card: Card }) {
     const [state, setState] = useState<BalanceState>({ status: 'loading' });
-    const [attempt, setAttempt] = useState(1);
+    const [refreshes, setRefreshes] = useState(0);
 
     useEffect(() => {
         const controller = new AbortController();
 
-        void fetchBalance(card.id, controller.signal).then((next) => {
+        void fetchBalance(card.id, refreshes > 0, controller.signal).then((next) => {
             if (!controller.signal.aborted) {
                 setState(next);
             }
         });
 
         return () => controller.abort();
-    }, [card.id, attempt]);
+    }, [card.id, refreshes]);
 
-    function retry() {
+    function refresh() {
         setState({ status: 'loading' });
-        setAttempt(attempt + 1);
+        setRefreshes(refreshes + 1);
     }
 
     return (
         <div aria-live="polite" aria-busy={state.status === 'loading'} className="flex flex-col gap-2 text-sm">
             {state.status === 'loading' && <p className="text-muted-foreground">Fetching balance…</p>}
-            {state.status === 'failed' && (
-                <>
-                    <p className="text-destructive">{state.message}</p>
-                    <Button
-                        variant="outline"
-                        className="self-start"
-                        aria-label={`Try again for ${card.name}`}
-                        onClick={retry}
-                    >
-                        Try again
-                    </Button>
-                </>
-            )}
+            {state.status === 'failed' && <p className="text-destructive">{state.message}</p>}
             {state.status === 'loaded' && (
                 <>
-                    <p className="text-2xl font-semibold">{formatMoney(state.balance.balance)}</p>
+                    <p className="flex flex-wrap items-center gap-2">
+                        <span className="text-2xl font-semibold">{formatMoney(state.balance.balance)}</span>
+                        {state.balance.cached && (
+                            <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">
+                                Cached
+                            </span>
+                        )}
+                    </p>
                     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
                         <dt className="text-muted-foreground">Holder</dt>
                         <dd className="break-words">{state.balance.holder_name ?? '—'}</dd>
@@ -116,6 +121,15 @@ function CardBalance({ card }: { card: Card }) {
                     </dl>
                 </>
             )}
+            <Button
+                variant="outline"
+                className="self-start"
+                aria-label={`${state.status === 'failed' ? 'Try again for' : 'Refresh'} ${card.name}`}
+                disabled={state.status === 'loading'}
+                onClick={refresh}
+            >
+                {state.status === 'failed' ? 'Try again' : 'Refresh'}
+            </Button>
         </div>
     );
 }

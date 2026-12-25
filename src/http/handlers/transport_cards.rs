@@ -1,11 +1,13 @@
 use laravel::crypt;
+use laravel::db;
 use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::Sometimes;
 
-use crate::models::TransportCard;
+use crate::models::{TransportCard, TransportCardBalance};
+use crate::period;
 
 #[laravel::input(fills = TransportCard)]
 #[validate(authenticated)]
@@ -89,7 +91,24 @@ pub async fn update(
         *password = crypt::encrypt_string(&*password)?;
     }
 
-    update!(card { ..input }).await?;
+    let today = period::today()?;
+
+    db::transaction(async |_| {
+        let previous = card.clone();
+
+        update!(card { ..input }).await?;
+
+        if card.tacom_identity() != previous.tacom_identity() {
+            TransportCardBalance::query()
+                .filter(TransportCardBalance::transport_card_id.eq(card.id))
+                .filter(TransportCardBalance::day.eq(today))
+                .delete()
+                .await?;
+        }
+
+        Ok(())
+    })
+    .await?;
 
     inertia::flash("success", "Transport card saved.")?;
 

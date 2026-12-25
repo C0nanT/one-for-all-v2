@@ -11,4 +11,8 @@ pub fn routes(route: &mut Router) {
         "/transport-card/{transport_card}/balance",
         transport_card_balances::show,
     );
+    route.put(
+        "/transport-card/{transport_card}/balance",
+        transport_card_balances::update,
+    );
 }
