@@ -56,6 +56,23 @@ A troca encerra todas as sessões desse usuário. Não é preciso apagar nada na
 
 Esses comandos levam a senha em texto. Evite que ela fique no histórico do cliente SQL ou nos logs do banco.
 
+## Importar dados da v1
+
+O comando lê o banco da v1, somente leitura, e preenche o banco vazio da v2 com usuários, contas, pagamentos e notas. Ele grava tudo ou nada.
+
+1. Aponte `V1_DATABASE_URL` no `.env` para uma cópia restaurada do banco da v1.
+2. Rode as migrations no banco da v2, sem seeders.
+3. Simule, corrija na cópia o que for apontado e importe:
+
+```sh
+cargo run -- v1:import --dry-run
+cargo run -- v1:import
+```
+
+A simulação faz as mesmas conferências e o mesmo resumo, e desfaz a gravação no fim. Depois da importação, remova `V1_DATABASE_URL` do `.env`.
+
+O e-mail é importado como está. Se o comando avisar que um usuário tem maiúsculas no e-mail, converta-o para minúsculas na v2, ou ele não consegue entrar.
+
 ## Verificações
 
 ```sh
