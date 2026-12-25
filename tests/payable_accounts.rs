@@ -1,9 +1,11 @@
-use app::models::{PayableAccount, User};
+use app::models::{PayableAccount, PayableAccountPayment, User};
 use app::seeders;
 use laravel::model::create;
+use laravel::numeric::Decimal;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
+use laravel::time::civil::date;
 
 const PAGE: &str = "/accounts-payable";
 
@@ -261,6 +263,176 @@ async fn the_default_seeder_creates_no_accounts(app: Application) -> laravel::Re
     app.seed(seeders::database).await;
 
     app.assert_database_empty("payable_accounts").await;
+
+    Ok(())
+}
+
+fn url_of(account_id: u64) -> String {
+    format!("{PAGE}/{account_id}")
+}
+
+/// An account that `payer` paid 120.50 for in February 2026.
+async fn paid_account(name: &str, payer: &User) -> laravel::Result<PayableAccount> {
+    let account = create!(PayableAccount::factory() { name: name }).await?;
+    create!(PayableAccountPayment::factory() {
+        payable_account_id: account.id,
+        payer_id: Some(payer.id),
+        amount: "120.50".parse::<Decimal>()?,
+        period: date(2026, 2, 1),
+    })
+    .await?;
+
+    Ok(account)
+}
+
+#[laravel::test]
+async fn renaming_an_account_keeps_its_payments_and_status(app: Application) -> laravel::Result<()> {
+    let user = operator().await?;
+    let water = paid_account("Water", &user).await?;
+    let month = format!("{PAGE}?period=2026-02");
+
+    let renamed = app
+        .put(url_of(water.id))
+        .acting_as(&user)
+        .from(&month)
+        .form([("name", "  Water and sewage  ")])
+        .await;
+    renamed.assert_redirect_to(&month).assert_redirect_back_without_errors();
+
+    app.get(&month)
+        .acting_as(&user)
+        .with_cookies_from(&renamed)
+        .await
+        .assert_inertia()
+        .flash("success", "Account renamed.")
+        .has_count("accounts", 1)
+        .equals("accounts.0.id", water.id)
+        .equals("accounts.0.name", "Water and sewage")
+        .equals("accounts.0.status", "paid")
+        .equals("accounts.0.payment.amount", "120.50");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn renaming_needs_a_name_of_at_most_80_characters(app: Application) -> laravel::Result<()> {
+    let user = operator().await?;
+    let water = create!(PayableAccount::factory() { name: "Water" }).await?;
+
+    for name in ["", "   ", &"a".repeat(81)] {
+        app.put(url_of(water.id))
+            .acting_as(&user)
+            .from(PAGE)
+            .form([("name", name)])
+            .await
+            .assert_invalid(&["name"]);
+    }
+
+    app.assert_database_has("payable_accounts", json!({ "id": water.id, "name": "Water" }))
+        .await;
+
+    app.put(url_of(water.id))
+        .acting_as(&user)
+        .from(PAGE)
+        .form([("name", "a".repeat(80).as_str())])
+        .await
+        .assert_redirect_back_without_errors();
+
+    app.assert_database_has("payable_accounts", json!({ "id": water.id, "name": "a".repeat(80) }))
+        .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_deleted_account_leaves_every_month_but_its_payments_still_count(app: Application) -> laravel::Result<()> {
+    let user = operator().await?;
+    let gym = paid_account("Gym", &user).await?;
+    let month = format!("{PAGE}?period=2026-02");
+
+    let deleted = app.delete(url_of(gym.id)).acting_as(&user).from(&month).await;
+    deleted.assert_redirect_to(&month);
+
+    app.get(&month)
+        .acting_as(&user)
+        .with_cookies_from(&deleted)
+        .await
+        .assert_inertia()
+        .flash("success", "Account deleted.")
+        .has_count("accounts", 0)
+        .equals("summary.total", "120.50")
+        .equals("summary.payers.0.id", user.id)
+        .equals("summary.payers.0.amount", "120.50");
+
+    app.get(format!("{PAGE}?period=2031-07"))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("accounts", 0);
+
+    // The deletion is logical: the account and its history stay in the database.
+    app.assert_database_has("payable_accounts", json!({ "id": gym.id, "name": "Gym" }))
+        .await;
+    app.assert_database_has("payable_account_payments", json!({ "payable_account_id": gym.id }))
+        .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_deleted_account_cannot_be_renamed_paid_or_deleted_again(app: Application) -> laravel::Result<()> {
+    let user = operator().await?;
+    let gym = create!(PayableAccount::factory() { name: "Gym" }).await?;
+
+    app.delete(url_of(gym.id))
+        .acting_as(&user)
+        .from(PAGE)
+        .await
+        .assert_redirect_to(PAGE);
+
+    for account_id in [gym.id, 999_999_999] {
+        // An invalid name is a 404 too: there is nothing to correct.
+        for name in ["Pool", ""] {
+            app.put(url_of(account_id))
+                .acting_as(&user)
+                .from(PAGE)
+                .form([("name", name)])
+                .await
+                .assert_status(404);
+        }
+
+        app.post(format!("{}/payments", url_of(account_id)))
+            .acting_as(&user)
+            .from(PAGE)
+            .form([("amount", "0"), ("period", "2026-02")])
+            .await
+            .assert_status(404);
+
+        app.delete(url_of(account_id)).acting_as(&user).await.assert_status(404);
+    }
+
+    app.assert_database_has("payable_accounts", json!({ "id": gym.id, "name": "Gym" }))
+        .await;
+    app.assert_database_empty("payable_account_payments").await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn renaming_and_deleting_need_a_login(app: Application) -> laravel::Result<()> {
+    let water = create!(PayableAccount::factory() { name: "Water" }).await?;
+
+    app.put(url_of(water.id))
+        .form([("name", "Pool")])
+        .await
+        .assert_redirect_to("/login");
+    app.delete(url_of(water.id)).await.assert_redirect_to("/login");
+
+    app.assert_database_has(
+        "payable_accounts",
+        json!({ "id": water.id, "name": "Water", "deleted_at": null }),
+    )
+    .await;
 
     Ok(())
 }

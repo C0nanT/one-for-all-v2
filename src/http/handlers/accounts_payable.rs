@@ -1,8 +1,9 @@
 use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::numeric::Decimal;
 use laravel::prelude::*;
+use laravel::validation::ValidatesRequest;
 use serde::Serialize;
 use std::collections::HashMap;
 
@@ -131,6 +132,22 @@ pub struct NewAccount {
     name: String,
 }
 
+#[laravel::input]
+pub struct AccountName {
+    #[validate(required, max_length(80))]
+    name: String,
+}
+
+impl ValidatesRequest for AccountName {
+    /// Runs before validation, so a deleted account is a 404 whatever was sent.
+    async fn authorize(request: &Request) -> laravel::Result<bool> {
+        let account: PayableAccount = request.model("payable_account").await?;
+        account.abort_if_deleted()?;
+
+        Ok(true)
+    }
+}
+
 pub async fn index(Query(query): Query<PeriodQuery>) -> laravel::Result<Page> {
     let period = match query.period {
         Some(text) => period::parse(&text).ok_or_else(|| laravel::abort_with(422, "Invalid period."))?,
@@ -199,6 +216,26 @@ pub async fn store(Valid(account): Valid<NewAccount>) -> laravel::Result<Redirec
     create!(PayableAccount { ..account }).await?;
 
     inertia::flash("success", "Account created.")?;
+
+    Ok(Redirect::back())
+}
+
+pub async fn update(mut account: PayableAccount, Valid(input): Valid<AccountName>) -> laravel::Result<Redirect> {
+    update!(account { name: input.name }).await?;
+
+    inertia::flash("success", "Account renamed.")?;
+
+    Ok(Redirect::back())
+}
+
+pub async fn destroy(mut account: PayableAccount) -> laravel::Result<Redirect> {
+    account.abort_if_deleted()?;
+    update!(account {
+        deleted_at: Some(laravel::now().timestamp())
+    })
+    .await?;
+
+    inertia::flash("success", "Account deleted.")?;
 
     Ok(Redirect::back())
 }
