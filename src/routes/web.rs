@@ -3,7 +3,8 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{dashboard, sessions};
 use crate::http::middleware::notify_expired_session;
-use crate::routes::{accounts_payable, transport_cards};
+use crate::modules::transport_card;
+use crate::routes::accounts_payable;
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -16,7 +17,7 @@ pub fn routes(route: &mut Router) {
             route.get("/", dashboard::show);
             route.post("/logout", sessions::destroy);
             accounts_payable::routes(route);
-            transport_cards::routes(route);
+            transport_card::routes(route);
         });
     });
 

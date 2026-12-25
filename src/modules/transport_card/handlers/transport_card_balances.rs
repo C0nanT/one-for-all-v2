@@ -7,8 +7,8 @@ use laravel::time::{Timestamp, Unit};
 use serde::Serialize;
 use serde_json::json;
 
-use crate::models::{TransportCard, TransportCardBalance};
-use crate::services::tacom::{Tacom, TacomError};
+use crate::modules::transport_card::models::{TransportCard, TransportCardBalance};
+use crate::modules::transport_card::tacom::{Tacom, TacomError};
 use crate::shared;
 
 #[derive(Serialize)]

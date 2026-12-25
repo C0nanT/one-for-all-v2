@@ -6,7 +6,7 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{Field, RuleError, Sometimes, ValidationRule};
 
-use crate::models::{TransportCard, TransportCardBalance};
+use crate::modules::transport_card::models::{TransportCard, TransportCardBalance};
 use crate::shared;
 
 #[laravel::input(fills = TransportCard)]

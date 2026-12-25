@@ -8,8 +8,8 @@ use laravel::http::client::{self, Error, PendingRequest, Response};
 use laravel::numeric::Decimal;
 use serde_json::{Value, json};
 
-use crate::config::services::TacomConfig;
-use crate::models::TransportCard;
+use crate::modules::transport_card::config::TacomConfig;
+use crate::modules::transport_card::models::TransportCard;
 
 pub struct Tacom {
     config: TacomConfig,
