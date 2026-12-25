@@ -58,20 +58,25 @@ Esses comandos levam a senha em texto. Evite que ela fique no histórico do clie
 
 ## Importar dados da v1
 
-O comando lê o banco da v1, somente leitura, e preenche o banco vazio da v2 com usuários, contas, pagamentos e notas. Ele grava tudo ou nada.
+O comando lê o banco da v1, somente leitura, e preenche o banco vazio da v2 com usuários, contas, pagamentos, notas e cartões. Ele grava tudo ou nada.
 
 1. Aponte `V1_DATABASE_URL` no `.env` para uma cópia restaurada do banco da v1.
-2. Rode as migrations no banco da v2, sem seeders.
-3. Simule, corrija na cópia o que for apontado e importe:
+2. Copie o `APP_KEY` da v1, com o prefixo `base64:`, para `APP_KEY_V1`. Não o coloque em `APP_PREVIOUS_KEYS`: ele passaria a valer também para cookies e sessões.
+3. Rode as migrations no banco da v2, sem seeders.
+4. Simule, corrija na cópia o que for apontado e importe:
 
 ```sh
 cargo run -- v1:import --dry-run
 cargo run -- v1:import
 ```
 
-A simulação faz as mesmas conferências e o mesmo resumo, e desfaz a gravação no fim. Depois da importação, remova `V1_DATABASE_URL` do `.env`.
+A simulação faz as mesmas conferências e o mesmo resumo, e desfaz a gravação no fim. Depois da importação, remova `V1_DATABASE_URL` e `APP_KEY_V1` do `.env`.
 
 O e-mail é importado como está. Se o comando avisar que um usuário tem maiúsculas no e-mail, converta-o para minúsculas na v2, ou ele não consegue entrar.
+
+A senha da Tacom de cada cartão é decifrada com `APP_KEY_V1` e gravada com o `APP_KEY` da v2, que precisa continuar o mesmo depois. Se alguma senha não puder ser lida, nada é importado e o comando lista os ids de todos os cartões com problema. Se forem todos, a chave provavelmente está errada.
+
+Número ou CPF com caracteres que não são dígitos é importado como está, com um aviso, e precisa ser corrigido na próxima edição do cartão. Os saldos da v1 não são importados: a v2 consulta a Tacom de novo.
 
 ## Verificações
 
