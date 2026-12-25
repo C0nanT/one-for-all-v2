@@ -1,10 +1,11 @@
-import { router } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
 import Button from '@/components/Button';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import Dialog from '@/components/Dialog';
-import PaymentForm, { type Payment, type UserOption } from '@/components/PaymentForm';
+import PaymentForm from '@/components/PaymentForm';
+import type { Payment, UserOption } from '@/types/payable-accounts';
 
 interface Props {
     accountId: number;
@@ -19,20 +20,9 @@ interface Props {
 export default function PaymentActions({ accountId, accountName, payment, users, period }: Props) {
     const [editing, setEditing] = useState(false);
     const [deleting, setDeleting] = useState(false);
-    const [processing, setProcessing] = useState(false);
+    const { delete: destroy, processing } = useForm();
 
     const url = `/accounts-payable/${accountId}/payments/${payment.id}`;
-
-    function destroy() {
-        router.delete(url, {
-            preserveScroll: true,
-            onStart: () => setProcessing(true),
-            onFinish: () => {
-                setProcessing(false);
-                setDeleting(false);
-            },
-        });
-    }
 
     return (
         <>
@@ -59,7 +49,7 @@ export default function PaymentActions({ accountId, accountName, payment, users,
                 description={`Delete the payment of "${accountName}"? This can't be undone.`}
                 confirmLabel="Delete"
                 processing={processing}
-                onConfirm={destroy}
+                onConfirm={() => destroy(url, { preserveScroll: true, onFinish: () => setDeleting(false) })}
                 onClose={() => setDeleting(false)}
             />
         </>

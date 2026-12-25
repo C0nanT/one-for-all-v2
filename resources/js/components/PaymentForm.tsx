@@ -5,21 +5,7 @@ import Button from '@/components/Button';
 import Field from '@/components/Field';
 import MoneyField from '@/components/MoneyField';
 import { amountToDigits } from '@/lib/money';
-
-export interface UserOption {
-    id: number;
-    name: string;
-    email: string;
-}
-
-export interface Payment {
-    id: number;
-    /** Decimal text */
-    amount: string;
-    payer: { id: number; name: string } | null;
-    /** `YYYY-MM` */
-    period: string;
-}
+import type { Payment, UserOption } from '@/types/payable-accounts';
 
 interface Props {
     action: string;

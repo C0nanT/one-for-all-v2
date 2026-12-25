@@ -1,4 +1,4 @@
-import { Form, router } from '@inertiajs/react';
+import { Form, useForm } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 import Button from '@/components/Button';
@@ -256,18 +256,7 @@ export default function TransportCard({ cards }: { cards: Card[] }) {
     const [adding, setAdding] = useState(false);
     const [editing, setEditing] = useState<Card>();
     const [deleting, setDeleting] = useState<Card>();
-    const [processing, setProcessing] = useState(false);
-
-    function destroy(card: Card) {
-        router.delete(`/transport-card/${card.id}`, {
-            preserveScroll: true,
-            onStart: () => setProcessing(true),
-            onFinish: () => {
-                setProcessing(false);
-                setDeleting(undefined);
-            },
-        });
-    }
+    const { delete: destroy, processing } = useForm();
 
     return (
         <>
@@ -308,7 +297,12 @@ export default function TransportCard({ cards }: { cards: Card[] }) {
                 description={`Delete "${deleting?.name}"? This can't be undone.`}
                 confirmLabel="Delete"
                 processing={processing}
-                onConfirm={() => deleting && destroy(deleting)}
+                onConfirm={() =>
+                    destroy(`/transport-card/${deleting?.id}`, {
+                        preserveScroll: true,
+                        onFinish: () => setDeleting(undefined),
+                    })
+                }
                 onClose={() => setDeleting(undefined)}
             />
         </>

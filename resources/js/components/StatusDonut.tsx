@@ -1,8 +1,4 @@
-export interface Counts {
-    paid: number;
-    unpaid: number;
-    paid_zero: number;
-}
+import type { Counts } from '@/types/payable-accounts';
 
 const slices = [
     { key: 'paid', label: 'Paid', stroke: 'stroke-success', swatch: 'bg-success' },
