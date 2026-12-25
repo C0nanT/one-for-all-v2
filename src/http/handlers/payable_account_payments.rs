@@ -1,6 +1,6 @@
 use laravel::db::is_unique_violation;
 use laravel::inertia;
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::numeric::Decimal;
 use laravel::prelude::*;
 use laravel::time::civil::Date;
@@ -24,7 +24,7 @@ impl ValidatesRequest for PaymentInput {
     /// Runs before validation, so a deleted account is a 404 whatever was sent.
     async fn authorize(request: &Request) -> laravel::Result<bool> {
         let account: PayableAccount = request.model("payable_account").await?;
-        laravel::abort_if(account.deleted_at.is_some(), 404)?;
+        reject_deleted(&account)?;
 
         Ok(true)
     }
@@ -75,6 +75,40 @@ pub async fn store(account: PayableAccount, Valid(payment): Valid<PaymentInput>)
     inertia::flash("success", "Payment saved.")?;
 
     Ok(Redirect::back())
+}
+
+pub async fn update(
+    _account: PayableAccount,
+    mut payment: PayableAccountPayment,
+    Valid(input): Valid<PaymentInput>,
+) -> laravel::Result<Redirect> {
+    let period = input.period()?;
+
+    reject_taken_period(
+        update!(payment {
+            payer_id: input.payer_id,
+            period: period,
+            amount: input.amount,
+        })
+        .await,
+    )?;
+
+    inertia::flash("success", "Payment saved.")?;
+
+    Ok(Redirect::back())
+}
+
+pub async fn destroy(account: PayableAccount, payment: PayableAccountPayment) -> laravel::Result<Redirect> {
+    reject_deleted(&account)?;
+    payment.delete().await?;
+
+    inertia::flash("success", "Payment deleted.")?;
+
+    Ok(Redirect::back())
+}
+
+fn reject_deleted(account: &PayableAccount) -> laravel::Result<()> {
+    laravel::abort_if(account.deleted_at.is_some(), 404)
 }
 
 /// The database keeps one payment per account and month, even between simultaneous requests.

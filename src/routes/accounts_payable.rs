@@ -9,4 +9,16 @@ pub fn routes(route: &mut Router) {
         "/accounts-payable/{payable_account}/payments",
         payable_account_payments::store,
     );
+    route
+        .put(
+            "/accounts-payable/{payable_account}/payments/{payable_account_payment}",
+            payable_account_payments::update,
+        )
+        .scope_bindings();
+    route
+        .delete(
+            "/accounts-payable/{payable_account}/payments/{payable_account_payment}",
+            payable_account_payments::destroy,
+        )
+        .scope_bindings();
 }
