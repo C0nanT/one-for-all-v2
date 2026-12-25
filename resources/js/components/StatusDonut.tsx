@@ -2,7 +2,7 @@ import type { Counts } from '@/types/payable-accounts';
 
 const slices = [
     { key: 'paid', label: 'Paid', stroke: 'stroke-success', swatch: 'bg-success' },
-    { key: 'unpaid', label: 'Unpaid', stroke: 'stroke-destructive', swatch: 'bg-destructive' },
+    { key: 'unpaid', label: 'Unpaid', stroke: 'stroke-chart-4', swatch: 'bg-chart-4' },
     { key: 'paid_zero', label: 'No charge', stroke: 'stroke-muted-foreground', swatch: 'bg-muted-foreground' },
 ] as const;
 
@@ -27,7 +27,7 @@ export default function StatusDonut({ counts }: { counts: Counts }) {
     });
 
     return (
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-6">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-10">
             <svg viewBox="0 0 100 100" className="size-48" aria-hidden="true">
                 {arcs.map((arc) => (
                     <circle
@@ -60,7 +60,7 @@ export default function StatusDonut({ counts }: { counts: Counts }) {
             <ul className="flex flex-col gap-2 text-sm">
                 {slices.map(({ key, label, swatch }) => (
                     <li key={key} className="flex items-center gap-2">
-                        <span aria-hidden="true" className={`size-3 rounded-sm ${swatch}`} />
+                        <span aria-hidden="true" className={`size-2.5 rounded-full ${swatch}`} />
                         {label}
                         <span className="ml-auto pl-4 font-medium tabular-nums">{counts[key]}</span>
                     </li>

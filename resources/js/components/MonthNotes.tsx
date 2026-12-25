@@ -1,9 +1,11 @@
 import { Form, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
+import ActionsMenu from '@/components/ActionsMenu';
 import Button from '@/components/Button';
 import Dialog from '@/components/Dialog';
 import Field from '@/components/Field';
+import Icon from '@/components/Icon';
 import MoneyField from '@/components/MoneyField';
 import { shortDate } from '@/lib/date';
 import { amountToDigits, formatMoney } from '@/lib/money';
@@ -36,44 +38,45 @@ export default function MonthNotes({ notes, accounts, users, today }: Props) {
     return (
         <section aria-labelledby="notes-title" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 id="notes-title" className="text-lg font-semibold">
+                <h2 id="notes-title" className="text-lg font-semibold tracking-tight">
                     Notes
                 </h2>
-                <Button onClick={() => setCreating(true)}>New note</Button>
+                <Button variant="outline" onClick={() => setCreating(true)}>
+                    <Icon name="plus" />
+                    New note
+                </Button>
             </div>
 
             {notes.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No notes this month.</p>
+                <p className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">
+                    No notes this month.
+                </p>
             ) : (
-                <ul className="divide-y rounded-lg border bg-card text-card-foreground">
+                <ul className="divide-y rounded-xl border bg-card text-card-foreground">
                     {notes.map((note) => (
-                        <li key={note.id} className="flex flex-wrap items-start justify-between gap-3 p-3 text-sm">
-                            <div className="flex min-w-0 flex-col gap-1">
-                                <p className="break-words whitespace-pre-wrap">{note.text}</p>
+                        <li key={note.id} className="flex items-center gap-3 px-4 py-3 text-sm">
+                            <div className="flex min-w-0 flex-1 flex-col gap-1">
+                                <p className="font-medium break-words whitespace-pre-wrap">{note.text}</p>
                                 <p className="text-muted-foreground">
                                     {shortDate(note.date)} · {note.account_name ?? DELETED_ACCOUNT} · {note.author.name}
                                 </p>
                             </div>
-                            <div className="ml-auto flex items-center gap-2">
-                                <span className="font-medium whitespace-nowrap">{formatMoney(note.amount)}</span>
-                                <Button
-                                    variant="outline"
-                                    aria-label={`Edit note ${note.text}`}
-                                    onClick={() => setEditing(note)}
-                                >
-                                    Edit
-                                </Button>
-                                <Button
-                                    variant="ghost"
-                                    aria-label={`Delete note ${note.text}`}
-                                    disabled={deleting}
-                                    onClick={() =>
-                                        destroy(`/payable-account-notes/${note.id}`, { preserveScroll: true })
-                                    }
-                                >
-                                    Delete
-                                </Button>
-                            </div>
+                            <span className="font-medium whitespace-nowrap tabular-nums">
+                                {formatMoney(note.amount)}
+                            </span>
+                            <ActionsMenu
+                                label={`Actions for note ${note.text}`}
+                                items={[
+                                    { label: 'Edit note', onSelect: () => setEditing(note) },
+                                    {
+                                        label: 'Delete note',
+                                        onSelect: () =>
+                                            destroy(`/payable-account-notes/${note.id}`, { preserveScroll: true }),
+                                        destructive: true,
+                                        disabled: deleting,
+                                    },
+                                ]}
+                            />
                         </li>
                     ))}
                 </ul>

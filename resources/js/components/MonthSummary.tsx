@@ -1,31 +1,45 @@
 import { formatMoney } from '@/lib/money';
-import type { Summary } from '@/types/payable-accounts';
+import { payerColor } from '@/lib/payers';
+import type { Summary, UserOption } from '@/types/payable-accounts';
 
-export default function MonthSummary({ summary }: { summary: Summary }) {
+interface Props {
+    summary: Summary;
+    users: UserOption[];
+    accountCount: number;
+    settledCount: number;
+}
+
+export default function MonthSummary({ summary, users, accountCount, settledCount }: Props) {
     return (
-        <section aria-label="Month summary" className="rounded-lg border bg-card p-4 text-card-foreground">
-            <p className="text-sm text-muted-foreground">Total</p>
-            <p className="text-2xl font-semibold">{formatMoney(summary.total)}</p>
-
-            {summary.payers.length > 0 && (
-                <ul className="mt-4 flex flex-col gap-3 text-sm">
+        <section
+            aria-label="Month summary"
+            className="grid gap-6 rounded-xl border bg-card p-6 text-card-foreground lg:grid-cols-[auto_1fr] lg:gap-12"
+        >
+            <div>
+                <p className="text-sm text-muted-foreground">Total paid</p>
+                <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">{formatMoney(summary.total)}</p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                    {settledCount} of {accountCount} accounts settled
+                </p>
+            </div>
+            {summary.payers.length === 0 ? (
+                <p className="self-center text-sm text-muted-foreground">Nothing paid by anyone this month.</p>
+            ) : (
+                <ul className="flex min-w-0 flex-wrap gap-1 self-center">
                     {summary.payers.map((payer) => (
-                        <li key={payer.id} className="flex flex-col gap-1">
-                            <div className="flex flex-wrap justify-between gap-x-3">
-                                <span className="font-medium break-all">{payer.name}</span>
-                                <span>
-                                    {formatMoney(payer.amount)}{' '}
-                                    <span className="text-muted-foreground">
-                                        ({payer.percentage.replace('.', ',')}%)
-                                    </span>
-                                </span>
-                            </div>
-                            <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-muted">
-                                <div
-                                    className="h-full rounded-full bg-primary"
-                                    style={{ width: `${payer.percentage}%` }}
-                                />
-                            </div>
+                        // Never narrower than its text, so a small share stays readable.
+                        <li
+                            key={payer.id}
+                            className="flex min-w-max basis-0 flex-col gap-1.5"
+                            style={{ flexGrow: payer.percentage }}
+                        >
+                            <p className="max-w-40 truncate text-sm text-muted-foreground">{payer.name}</p>
+                            <p
+                                className={`flex h-9 items-center justify-between gap-2 rounded-md px-2 text-xs tabular-nums sm:px-3 sm:text-sm ${payerColor(users, payer.id).soft}`}
+                            >
+                                <span className="font-medium">{formatMoney(payer.amount)}</span>
+                                <span>{payer.percentage.replace('.', ',')}%</span>
+                            </p>
                         </li>
                     ))}
                 </ul>

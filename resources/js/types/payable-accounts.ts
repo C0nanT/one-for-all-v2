@@ -13,6 +13,13 @@ export interface Payment {
     period: string;
 }
 
+export interface Account {
+    id: number;
+    name: string;
+    status: 'unpaid' | 'paid' | 'paid_zero';
+    payment: Payment | null;
+}
+
 export interface Note {
     id: number;
     payable_account_id: number;

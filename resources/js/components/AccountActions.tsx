@@ -1,39 +1,76 @@
 import { Form, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
+import ActionsMenu from '@/components/ActionsMenu';
 import Button from '@/components/Button';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import Dialog from '@/components/Dialog';
 import Field from '@/components/Field';
+import PaymentForm from '@/components/PaymentForm';
+import type { Account, UserOption } from '@/types/payable-accounts';
 
 interface Props {
-    accountId: number;
-    accountName: string;
+    account: Account;
+    users: UserOption[];
+    /** The month on screen, `YYYY-MM`. */
+    period: string;
 }
 
-/** Renaming and deleting the account on a row. */
-export default function AccountActions({ accountId, accountName }: Props) {
-    const [renaming, setRenaming] = useState(false);
-    const [deleting, setDeleting] = useState(false);
+/** Correcting and deleting the account on a row, and its payment when there is one. */
+export default function AccountActions({ account, users, period }: Props) {
+    const [open, setOpen] = useState<'edit-payment' | 'delete-payment' | 'rename' | 'delete'>();
     const { delete: destroy, processing } = useForm();
 
-    const url = `/accounts-payable/${accountId}`;
+    const { payment } = account;
+    const accountUrl = `/accounts-payable/${account.id}`;
+    const paymentUrl = `${accountUrl}/payments/${payment?.id}`;
+    const close = () => setOpen(undefined);
 
     return (
         <>
-            <Button variant="outline" aria-label={`Rename ${accountName}`} onClick={() => setRenaming(true)}>
-                Rename
-            </Button>
-            <Button variant="ghost" aria-label={`Delete account ${accountName}`} onClick={() => setDeleting(true)}>
-                Delete account
-            </Button>
+            <ActionsMenu
+                label={`Actions for ${account.name}`}
+                items={[
+                    ...(payment
+                        ? [
+                              { label: 'Edit payment', onSelect: () => setOpen('edit-payment') },
+                              { label: 'Delete payment', onSelect: () => setOpen('delete-payment') },
+                          ]
+                        : []),
+                    { label: 'Rename account', onSelect: () => setOpen('rename') },
+                    { label: 'Delete account', onSelect: () => setOpen('delete'), destructive: true },
+                ]}
+            />
 
-            <Dialog open={renaming} title={`Rename ${accountName}`} onClose={() => setRenaming(false)}>
+            {payment && (
+                <>
+                    <Dialog open={open === 'edit-payment'} title={`Edit payment of ${account.name}`} onClose={close}>
+                        <PaymentForm
+                            action={paymentUrl}
+                            method="put"
+                            payment={payment}
+                            users={users}
+                            period={period}
+                            onClose={close}
+                        />
+                    </Dialog>
+                    <ConfirmDialog
+                        open={open === 'delete-payment'}
+                        title="Delete payment"
+                        description={`Delete the payment of "${account.name}"? This can't be undone.`}
+                        confirmLabel="Delete"
+                        processing={processing}
+                        onConfirm={() => destroy(paymentUrl, { preserveScroll: true, onFinish: close })}
+                        onClose={close}
+                    />
+                </>
+            )}
+            <Dialog open={open === 'rename'} title={`Rename ${account.name}`} onClose={close}>
                 <Form
-                    action={url}
+                    action={accountUrl}
                     method="put"
                     options={{ preserveScroll: true }}
-                    onSuccess={() => setRenaming(false)}
+                    onSuccess={close}
                     className="flex flex-col gap-4"
                 >
                     {({ errors, processing }) => (
@@ -43,7 +80,7 @@ export default function AccountActions({ accountId, accountName }: Props) {
                                     <input
                                         {...control}
                                         name="name"
-                                        defaultValue={accountName}
+                                        defaultValue={account.name}
                                         maxLength={80}
                                         required
                                         autoFocus
@@ -51,7 +88,7 @@ export default function AccountActions({ accountId, accountName }: Props) {
                                 )}
                             </Field>
                             <div className="flex justify-end gap-2">
-                                <Button variant="outline" onClick={() => setRenaming(false)}>
+                                <Button variant="outline" onClick={close}>
                                     Cancel
                                 </Button>
                                 <Button type="submit" disabled={processing}>
@@ -63,13 +100,13 @@ export default function AccountActions({ accountId, accountName }: Props) {
                 </Form>
             </Dialog>
             <ConfirmDialog
-                open={deleting}
+                open={open === 'delete'}
                 title="Delete account"
-                description={`Delete "${accountName}"? It leaves every month, and what was already paid stays in the totals.`}
+                description={`Delete "${account.name}"? It leaves every month, and what was already paid stays in the totals.`}
                 confirmLabel="Delete"
                 processing={processing}
-                onConfirm={() => destroy(url, { preserveScroll: true, onFinish: () => setDeleting(false) })}
-                onClose={() => setDeleting(false)}
+                onConfirm={() => destroy(accountUrl, { preserveScroll: true, onFinish: close })}
+                onClose={close}
             />
         </>
     );

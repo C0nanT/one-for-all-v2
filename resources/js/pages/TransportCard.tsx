@@ -1,10 +1,13 @@
 import { Form, useForm } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
+import ActionsMenu from '@/components/ActionsMenu';
 import Button from '@/components/Button';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import Dialog from '@/components/Dialog';
 import Field from '@/components/Field';
+import Icon from '@/components/Icon';
+import PageHeader from '@/components/PageHeader';
 import { formatMoney } from '@/lib/money';
 
 interface Card {
@@ -102,9 +105,11 @@ function CardBalance({ card }: { card: Card }) {
             {state.status === 'loaded' && (
                 <>
                     <p className="flex flex-wrap items-center gap-2">
-                        <span className="text-2xl font-semibold">{formatMoney(state.balance.balance)}</span>
+                        <span className="text-4xl font-semibold tracking-tight tabular-nums">
+                            {formatMoney(state.balance.balance)}
+                        </span>
                         {state.balance.cached && (
-                            <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">
+                            <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                                 Cached
                             </span>
                         )}
@@ -228,26 +233,29 @@ function CardForm({ card, onClose }: { card?: Card; onClose: () => void }) {
 
 function CardBlock({ card, onEdit, onDelete }: { card: Card; onEdit: () => void; onDelete: () => void }) {
     return (
-        <li className="flex flex-col gap-4 rounded-xl border bg-card p-6 text-card-foreground shadow-sm">
-            <header className="flex flex-col gap-1">
-                <h2 className="font-semibold break-words">{card.name}</h2>
-                {card.description && <p className="text-sm break-words text-muted-foreground">{card.description}</p>}
+        <li className="flex flex-col gap-5 rounded-xl border bg-card p-6 text-card-foreground">
+            <header className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 flex-col gap-1">
+                    <h2 className="text-lg font-semibold tracking-tight break-words">{card.name}</h2>
+                    {card.description && (
+                        <p className="text-sm break-words text-muted-foreground">{card.description}</p>
+                    )}
+                </div>
+                <ActionsMenu
+                    label={`Actions for ${card.name}`}
+                    items={[
+                        { label: 'Edit card', onSelect: onEdit },
+                        { label: 'Delete card', onSelect: onDelete, destructive: true },
+                    ]}
+                />
             </header>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            <CardBalance key={[card.card_number, card.cpf, card.username].join('|')} card={card} />
+            <dl className="mt-auto grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t pt-4 text-sm">
                 <dt className="text-muted-foreground">Card number</dt>
                 <dd className="break-all">{card.card_number}</dd>
                 <dt className="text-muted-foreground">Username</dt>
                 <dd className="break-all">{card.username}</dd>
             </dl>
-            <CardBalance key={[card.card_number, card.cpf, card.username].join('|')} card={card} />
-            <div className="mt-auto flex justify-end gap-2">
-                <Button variant="outline" aria-label={`Edit ${card.name}`} onClick={onEdit}>
-                    Edit
-                </Button>
-                <Button variant="destructive" aria-label={`Delete ${card.name}`} onClick={onDelete}>
-                    Delete
-                </Button>
-            </div>
         </li>
     );
 }
@@ -260,13 +268,17 @@ export default function TransportCard({ cards }: { cards: Card[] }) {
 
     return (
         <>
-            <header className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="text-xl font-semibold">Transport card</h1>
-                {cards.length > 0 && <Button onClick={() => setAdding(true)}>Add card</Button>}
-            </header>
+            <PageHeader title="Transport card">
+                {cards.length > 0 && (
+                    <Button onClick={() => setAdding(true)}>
+                        <Icon name="plus" />
+                        Add card
+                    </Button>
+                )}
+            </PageHeader>
 
             {cards.length > 0 ? (
-                <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     {cards.map((card) => (
                         <CardBlock
                             key={card.id}
@@ -277,7 +289,7 @@ export default function TransportCard({ cards }: { cards: Card[] }) {
                     ))}
                 </ul>
             ) : (
-                <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed p-10 text-center">
+                <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed bg-card p-10 text-center">
                     <p className="text-sm text-muted-foreground">
                         No transport cards yet. Add your first card to follow its balance.
                     </p>

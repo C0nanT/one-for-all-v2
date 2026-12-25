@@ -5,10 +5,11 @@ import Field from '@/components/Field';
 
 export default function Login() {
     return (
-        <main className="flex min-h-svh items-center justify-center p-4">
-            <div className="flex w-full max-w-md flex-col gap-6 rounded-xl border bg-card p-6 text-card-foreground shadow-sm">
+        <main className="flex min-h-svh flex-col items-center justify-center gap-6 p-4">
+            <p className="text-2xl font-semibold tracking-tight">One-for-All</p>
+            <div className="flex w-full max-w-sm flex-col gap-6 rounded-xl border bg-card p-6 text-card-foreground">
                 <header className="flex flex-col gap-1">
-                    <h1 className="text-lg font-semibold">Log in</h1>
+                    <h1 className="text-lg font-semibold tracking-tight">Log in</h1>
                     <p className="text-sm text-muted-foreground">
                         Use your email and password to access the application.
                     </p>

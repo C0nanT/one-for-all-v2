@@ -2,7 +2,8 @@ import type { ComponentProps } from 'react';
 
 const variants = {
     primary: 'bg-primary text-primary-foreground hover:bg-primary/90',
-    outline: 'border border-input bg-background hover:bg-accent hover:text-accent-foreground',
+    soft: 'bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground',
+    outline: 'border border-input bg-card hover:bg-accent hover:text-accent-foreground',
     destructive: 'bg-destructive text-white hover:bg-destructive/90',
     ghost: 'hover:bg-accent hover:text-accent-foreground',
 };
