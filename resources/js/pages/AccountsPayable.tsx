@@ -1,6 +1,7 @@
 import { Form, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
+import AccountActions from '@/components/AccountActions';
 import Button from '@/components/Button';
 import Dialog from '@/components/Dialog';
 import Field from '@/components/Field';
@@ -109,7 +110,7 @@ export default function AccountsPayable({ period, min_period, accounts, summary,
                                         {account.payment ? shortMonth(account.payment.period) : '—'}
                                     </td>
                                     <td className="p-3">
-                                        <div className="flex justify-end gap-2">
+                                        <div className="flex flex-wrap justify-end gap-2">
                                             {!account.payment && (
                                                 <Button
                                                     aria-label={`Pay ${account.name}`}
@@ -128,6 +129,7 @@ export default function AccountsPayable({ period, min_period, accounts, summary,
                                                     period={period}
                                                 />
                                             )}
+                                            <AccountActions accountId={account.id} accountName={account.name} />
                                         </div>
                                     </td>
                                 </tr>

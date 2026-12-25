@@ -11,6 +11,13 @@ pub struct PayableAccount {
     pub updated_at: Timestamp,
 }
 
+impl PayableAccount {
+    /// A deleted account answers 404 to any operation on it.
+    pub fn abort_if_deleted(&self) -> laravel::Result<()> {
+        laravel::abort_if(self.deleted_at.is_some(), 404)
+    }
+}
+
 #[factory(PayableAccount)]
 pub struct PayableAccountFactory;
 
