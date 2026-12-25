@@ -145,6 +145,8 @@ struct Source {
     cards: Vec<CardRow>,
     /// Cards whose password the v1 key can't read.
     unreadable_cards: Vec<i64>,
+    /// By table, the rows that lacked a creation or update date in v1.
+    filled_dates: Vec<(&'static str, Vec<i64>)>,
     totals: Totals,
 }
 
@@ -197,10 +199,12 @@ impl Source {
             .select_as()
             .await?,
             unreadable_cards: Vec::new(),
+            filled_dates: Vec::new(),
             totals: Totals::of(&mut v1, "deleted_at IS NULL").await?,
         };
         v1.rollback().await?;
         source.encrypt_passwords_again(v1_key)?;
+        source.fill_dates(laravel::now().timestamp());
 
         Ok(source)
     }
@@ -219,6 +223,42 @@ impl Source {
         Ok(())
     }
 
+    /// V2 can't read a row without these dates, which v1's seeder left out.
+    fn fill_dates(&mut self, now: Timestamp) {
+        self.filled_dates = vec![
+            (
+                "users",
+                fill_dates(&mut self.users, now, |row| {
+                    (row.id, &mut row.created_at, &mut row.updated_at)
+                }),
+            ),
+            (
+                "payable_accounts",
+                fill_dates(&mut self.accounts, now, |row| {
+                    (row.id, &mut row.created_at, &mut row.updated_at)
+                }),
+            ),
+            (
+                "payable_account_payments",
+                fill_dates(&mut self.payments, now, |row| {
+                    (row.id, &mut row.created_at, &mut row.updated_at)
+                }),
+            ),
+            (
+                "payable_account_notes",
+                fill_dates(&mut self.notes, now, |row| {
+                    (row.id, &mut row.created_at, &mut row.updated_at)
+                }),
+            ),
+            (
+                "transport_cards",
+                fill_dates(&mut self.cards, now, |row| {
+                    (row.id, &mut row.created_at, &mut row.updated_at)
+                }),
+            ),
+        ];
+    }
+
     /// Warn about what is imported differently from what the operator may expect.
     fn report(&self, console: &mut Console) {
         if !self.ignored_payments.is_empty() {
@@ -226,6 +266,15 @@ impl Source {
                 "Ignored payments deleted in v1: {}.",
                 join(&self.ignored_payments)
             ));
+        }
+
+        for (table, ids) in &self.filled_dates {
+            if !ids.is_empty() {
+                console.warn(format!(
+                    "Rows of {table} without a creation or update date in v1, which was filled in: {}.",
+                    join(ids)
+                ));
+            }
         }
 
         for card in &self.cards {
@@ -284,32 +333,6 @@ impl Source {
                  number {CARD_NUMBER_LIMIT}, CPF {CARD_CPF_LIMIT} characters)"
             ),
         );
-
-        // V2 can't read a row without these dates...
-        for (rows, ids) in [
-            (
-                "Users",
-                undated(&self.users, |row| (row.id, row.created_at, row.updated_at)),
-            ),
-            (
-                "Accounts",
-                undated(&self.accounts, |row| (row.id, row.created_at, row.updated_at)),
-            ),
-            (
-                "Payments",
-                undated(&self.payments, |row| (row.id, row.created_at, row.updated_at)),
-            ),
-            (
-                "Notes",
-                undated(&self.notes, |row| (row.id, row.created_at, row.updated_at)),
-            ),
-            (
-                "Transport cards",
-                undated(&self.cards, |row| (row.id, row.created_at, row.updated_at)),
-            ),
-        ] {
-            problem(ids, &format!("{rows} without a creation or update date"));
-        }
 
         if problems.is_empty() {
             return Ok(());
@@ -397,13 +420,28 @@ fn is_longer(text: &str, limit: usize) -> bool {
     text.chars().count() > limit
 }
 
-/// The ids of the rows that lack one of the dates, where `dates` gives a row's id and both of them.
-fn undated<T>(rows: &[T], dates: impl Fn(&T) -> (i64, Option<Timestamp>, Option<Timestamp>)) -> Vec<i64> {
-    rows.iter()
-        .map(dates)
-        .filter(|(_, created_at, updated_at)| created_at.is_none() || updated_at.is_none())
-        .map(|(id, ..)| id)
-        .collect()
+/// Give each row that lacks a date its other one, or `now` without either, and return the ids of those rows.
+/// `dates` gives a row's id and both dates.
+fn fill_dates<T>(
+    rows: &mut [T],
+    now: Timestamp,
+    dates: impl Fn(&mut T) -> (i64, &mut Option<Timestamp>, &mut Option<Timestamp>),
+) -> Vec<i64> {
+    let mut filled = Vec::new();
+
+    for row in rows {
+        let (id, created_at, updated_at) = dates(row);
+        if created_at.is_some() && updated_at.is_some() {
+            continue;
+        }
+
+        let date = created_at.or(*updated_at).unwrap_or(now);
+        created_at.get_or_insert(date);
+        updated_at.get_or_insert(date);
+        filled.push(id);
+    }
+
+    filled
 }
 
 /// What the summary compares, computed by each database.

@@ -74,6 +74,8 @@ A simulação faz as mesmas conferências e o mesmo resumo, e desfaz a gravaçã
 
 A senha da Tacom de cada cartão é decifrada com `APP_KEY_V1` e gravada com o `APP_KEY` da v2, que precisa continuar o mesmo depois. Se alguma senha não puder ser lida, nada é importado e o comando lista os ids de todos os cartões com problema. Se forem todos, a chave provavelmente está errada.
 
+As datas de criação e alteração são mantidas. Uma linha sem uma delas recebe a outra data, ou o momento da importação se não tiver nenhuma, e o comando lista os ids dessas linhas por tabela.
+
 Número ou CPF com caracteres que não são dígitos é importado como está, com um aviso, e precisa ser corrigido na próxima edição do cartão. Os saldos da v1 não são importados: a v2 consulta a Tacom de novo.
 
 ## Verificações
