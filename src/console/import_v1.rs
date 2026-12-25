@@ -221,15 +221,6 @@ impl Source {
 
     /// Warn about what is imported differently from what the operator may expect.
     fn report(&self, console: &mut Console) {
-        for user in &self.users {
-            if user.email != user.email.to_lowercase() {
-                console.warn(format!(
-                    "User {} has capital letters in the e-mail and can't log in until it's changed to lowercase.",
-                    user.id
-                ));
-            }
-        }
-
         if !self.ignored_payments.is_empty() {
             console.warn(format!(
                 "Ignored payments deleted in v1: {}.",
@@ -295,46 +286,30 @@ impl Source {
         );
 
         // V2 can't read a row without these dates...
-        problem(
-            undated(
-                self.users
-                    .iter()
-                    .map(|user| (user.id, user.created_at, user.updated_at)),
+        for (rows, ids) in [
+            (
+                "Users",
+                undated(&self.users, |row| (row.id, row.created_at, row.updated_at)),
             ),
-            "Users without a creation or update date",
-        );
-        problem(
-            undated(
-                self.accounts
-                    .iter()
-                    .map(|account| (account.id, account.created_at, account.updated_at)),
+            (
+                "Accounts",
+                undated(&self.accounts, |row| (row.id, row.created_at, row.updated_at)),
             ),
-            "Accounts without a creation or update date",
-        );
-        problem(
-            undated(
-                self.payments
-                    .iter()
-                    .map(|payment| (payment.id, payment.created_at, payment.updated_at)),
+            (
+                "Payments",
+                undated(&self.payments, |row| (row.id, row.created_at, row.updated_at)),
             ),
-            "Payments without a creation or update date",
-        );
-        problem(
-            undated(
-                self.notes
-                    .iter()
-                    .map(|note| (note.id, note.created_at, note.updated_at)),
+            (
+                "Notes",
+                undated(&self.notes, |row| (row.id, row.created_at, row.updated_at)),
             ),
-            "Notes without a creation or update date",
-        );
-        problem(
-            undated(
-                self.cards
-                    .iter()
-                    .map(|card| (card.id, card.created_at, card.updated_at)),
+            (
+                "Transport cards",
+                undated(&self.cards, |row| (row.id, row.created_at, row.updated_at)),
             ),
-            "Transport cards without a creation or update date",
-        );
+        ] {
+            problem(ids, &format!("{rows} without a creation or update date"));
+        }
 
         if problems.is_empty() {
             return Ok(());
@@ -422,9 +397,11 @@ fn is_longer(text: &str, limit: usize) -> bool {
     text.chars().count() > limit
 }
 
-/// The ids of the rows, given with their creation and update dates, that lack one of the dates.
-fn undated(rows: impl Iterator<Item = (i64, Option<Timestamp>, Option<Timestamp>)>) -> Vec<i64> {
-    rows.filter(|(_, created_at, updated_at)| created_at.is_none() || updated_at.is_none())
+/// The ids of the rows that lack one of the dates, where `dates` gives a row's id and both of them.
+fn undated<T>(rows: &[T], dates: impl Fn(&T) -> (i64, Option<Timestamp>, Option<Timestamp>)) -> Vec<i64> {
+    rows.iter()
+        .map(dates)
+        .filter(|(_, created_at, updated_at)| created_at.is_none() || updated_at.is_none())
         .map(|(id, ..)| id)
         .collect()
 }
@@ -559,66 +536,4 @@ fn read_password(v1_key: &Encrypter, stored: &str) -> Option<String> {
 
     // A v1 migration serialized the password before encrypting it...
     Some(unserialize(&password).map(str::to_owned).unwrap_or(password))
-}
-
-#[cfg(test)]
-#[path = "../../tests/fixtures/laravel_php.rs"]
-mod laravel_php;
-
-#[cfg(test)]
-mod tests {
-    use laravel::crypt::{Cipher, Encrypter};
-
-    use super::{laravel_php, read_password, unserialize};
-
-    fn v1_key() -> Encrypter {
-        Encrypter::new(laravel_php::KEY, Cipher::Aes256Cbc).expect("the key is valid")
-    }
-
-    #[test]
-    fn passwords_encrypted_by_laravel_php_are_read() {
-        for (stored, password) in [
-            (laravel_php::PLAIN, "senha-ficticia-v1"),
-            (laravel_php::SERIALIZED, "sênha-fictícia"),
-            (laravel_php::LOOKALIKE, r#"s:5:"abc";"#),
-        ] {
-            assert_eq!(read_password(&v1_key(), stored).as_deref(), Some(password));
-        }
-    }
-
-    #[test]
-    fn passwords_of_another_key_or_damaged_are_not_read() {
-        let another =
-            Encrypter::new(Encrypter::generate_key(Cipher::Aes256Cbc), Cipher::Aes256Cbc).expect("the key is valid");
-
-        assert_eq!(read_password(&another, laravel_php::PLAIN), None);
-        assert_eq!(read_password(&v1_key(), "ilegivel"), None);
-        assert_eq!(read_password(&v1_key(), &laravel_php::PLAIN[4..]), None);
-    }
-
-    #[test]
-    fn only_an_exact_php_string_is_unserialized() {
-        for (text, content) in [
-            (r#"s:5:"senha";"#, "senha"),
-            (r#"s:0:"";"#, ""),
-            // The length is in bytes, and quotes aren't escaped...
-            (r#"s:7:"sênha1";"#, "sênha1"),
-            (r#"s:7:"a":"b;c";"#, r#"a":"b;c"#),
-        ] {
-            assert_eq!(unserialize(text), Some(content), "{text}");
-        }
-
-        for text in [
-            "",
-            "senha",
-            r#"s:6:"sênha1";"#,
-            r#"s:05:"senha";"#,
-            r#"s:5:"senha""#,
-            r#"s:5:"senha"; "#,
-            r#"s:x:"senha";"#,
-            r#"s:";"#,
-        ] {
-            assert_eq!(unserialize(text), None, "{text}");
-        }
-    }
 }

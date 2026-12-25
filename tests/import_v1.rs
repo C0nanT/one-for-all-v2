@@ -335,6 +335,47 @@ async fn imported_cards_reach_tacom_with_their_original_passwords(app: Applicati
 }
 
 #[laravel::test(app = v1_key_app)]
+async fn only_an_exact_php_string_is_unserialized(app: Application) -> laravel::Result<()> {
+    empty_v1().await?;
+    let v1 = db::connection("v1")?;
+    let v1_key = Encrypter::new(laravel_php::KEY, Cipher::Aes256Cbc)?;
+    let passwords = [
+        (r#"s:5:"senha";"#, "senha"),
+        (r#"s:0:"";"#, ""),
+        // The length is in bytes, and quotes aren't escaped...
+        (r#"s:7:"sênha1";"#, "sênha1"),
+        (r#"s:7:"a":"b;c";"#, r#"a":"b;c"#),
+        (r#"s:6:"sênha1";"#, r#"s:6:"sênha1";"#),
+        (r#"s:05:"senha";"#, r#"s:05:"senha";"#),
+        (r#"s:5:"senha""#, r#"s:5:"senha""#),
+        (r#"s:5:"senha"; "#, r#"s:5:"senha"; "#),
+        (r#"s:x:"senha";"#, r#"s:x:"senha";"#),
+        (r#"s:";"#, r#"s:";"#),
+        ("", ""),
+    ];
+    for (stored, _) in passwords {
+        let password = v1_key.encrypt_string(stored)?;
+        db::query!(
+            v1,
+            "INSERT INTO transport_cards (name, username, password, card_number, cpf, created_at, updated_at)
+             VALUES ('Jotur', 'fulana', {password}, '0012345678', '00000000191', now(), now())"
+        )
+        .insert()
+        .await?;
+    }
+
+    app.command("v1:import").await.assert_successful();
+
+    let cards = TransportCard::query().order_by(TransportCard::id).get().await?;
+    assert_eq!(cards.len(), passwords.len());
+    for (card, (stored, password)) in cards.iter().zip(passwords) {
+        assert_eq!(crypt::decrypt_string(&card.password)?, password, "{stored}");
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = v1_key_app)]
 async fn the_v1_key_is_not_accepted_outside_the_import(_app: Application) {
     assert!(crypt::decrypt_string(laravel_php::PLAIN).is_err());
 }
@@ -373,7 +414,8 @@ async fn cards_cannot_be_imported_without_the_v1_key(app: Application) -> larave
 async fn cards_that_v2_cannot_hold_stop_the_import_and_are_all_named(app: Application) -> laravel::Result<()> {
     filled_v1().await?;
     add_v1_cards().await?;
-    v1("UPDATE transport_cards SET password = 'ilegivel' WHERE id IN (51, 58);
+    v1("UPDATE transport_cards SET password = 'ilegivel' WHERE id = 51;
+        UPDATE transport_cards SET password = substr(password, 5) WHERE id = 58;
         UPDATE transport_cards SET name = repeat('a', 81) WHERE id = 54;
         UPDATE transport_cards SET updated_at = NULL WHERE id = 58;")
     .await?;
@@ -589,17 +631,15 @@ async fn a_payment_deleted_in_v1_is_ignored_and_reported(app: Application) -> la
 }
 
 #[laravel::test]
-async fn an_email_with_capitals_is_kept_and_reported_by_id(app: Application) -> laravel::Result<()> {
+async fn an_imported_user_with_capitals_in_the_email_logs_in(app: Application) -> laravel::Result<()> {
     filled_v1().await?;
     v1("UPDATE users SET email = 'Bia@Example.com' WHERE id = 14").await?;
+    app.command("v1:import").await.assert_successful();
 
-    app.command("v1:import")
+    app.post("/login")
+        .form([("email", "Bia@Example.com"), ("password", "secret-password")])
         .await
-        .assert_successful()
-        .assert_error_output_contains("User 14 has capital letters in the e-mail")
-        .assert_error_output_missing("Bia@Example.com");
-
-    assert_eq!(User::find_or_fail(14).await?.email, "Bia@Example.com");
+        .assert_authenticated_as(&User::find_or_fail(14).await?);
 
     Ok(())
 }
