@@ -7,6 +7,7 @@ pub mod rules;
 #[path = "../database/seeders/mod.rs"]
 pub mod seeders;
 pub mod services;
+pub mod shared;
 pub mod support;
 pub mod testing;
 

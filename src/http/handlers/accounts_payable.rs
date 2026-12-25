@@ -10,6 +10,7 @@ use serde::Serialize;
 use std::collections::HashMap;
 
 use crate::models::{PayableAccount, PayableAccountNote, PayableAccountPayment};
+use crate::shared;
 use crate::support::period;
 
 #[laravel::query]
@@ -261,7 +262,7 @@ pub async fn index(Query(query): Query<PeriodQuery>) -> laravel::Result<Page> {
             accounts => accounts,
             summary => summary,
             notes => notes,
-            today => period::today()?,
+            today => shared::today()?,
             users => users,
         },
     ))

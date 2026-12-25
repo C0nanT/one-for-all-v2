@@ -7,7 +7,7 @@ use laravel::prelude::*;
 use laravel::validation::{Field, RuleError, Sometimes, ValidationRule};
 
 use crate::models::{TransportCard, TransportCardBalance};
-use crate::support::period;
+use crate::shared;
 
 #[laravel::input(fills = TransportCard)]
 #[validate(authenticated)]
@@ -85,7 +85,7 @@ pub async fn update(
         *password = crypt::encrypt_string(&*password)?;
     }
 
-    let today = period::today()?;
+    let today = shared::today()?;
 
     db::transaction(async |_| {
         let previous = card.clone();

@@ -3,7 +3,7 @@ use laravel::inertia;
 use laravel::prelude::*;
 
 use crate::http::handlers::sessions;
-use crate::models::User;
+use crate::shared::User;
 
 const NOTICE: &str = "Your session has expired. Please try again.";
 const EXPIRED_TOKEN: &str = "expired_token";

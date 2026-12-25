@@ -3,6 +3,8 @@
 use laravel::time::ToSpan;
 use laravel::time::civil::{Date, date};
 
+use crate::shared;
+
 /// The first month the screens navigate to. Earlier months are still served.
 pub const MINIMUM: Date = date(2025, 9, 1);
 
@@ -30,14 +32,9 @@ pub fn format(period: Date) -> String {
     period.strftime("%Y-%m").to_string()
 }
 
-/// Today in Brasília, where the household's days begin and end.
-pub fn today() -> laravel::Result<Date> {
-    Ok(laravel::now().in_tz("America/Sao_Paulo")?.date())
-}
-
 /// The month to open when none is asked for: the one that just closed, from [`MINIMUM`] on.
 pub fn default() -> laravel::Result<Date> {
-    let previous = today()?.first_of_month().checked_sub(1.month())?;
+    let previous = shared::today()?.first_of_month().checked_sub(1.month())?;
 
     Ok(previous.max(MINIMUM))
 }

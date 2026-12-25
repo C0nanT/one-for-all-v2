@@ -1,5 +1,5 @@
 use app::http::handlers::sessions;
-use app::models::User;
+use app::shared::User;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 

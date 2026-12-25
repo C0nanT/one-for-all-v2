@@ -9,7 +9,7 @@ use serde_json::json;
 
 use crate::models::{TransportCard, TransportCardBalance};
 use crate::services::tacom::{Tacom, TacomError};
-use crate::support::period;
+use crate::shared;
 
 #[derive(Serialize)]
 struct BalanceResponse {
@@ -25,7 +25,7 @@ struct BalanceResponse {
 pub async fn show(card: TransportCard, tacom: Inject<Tacom>) -> laravel::Result<Response> {
     let saved = TransportCardBalance::query()
         .filter(TransportCardBalance::transport_card_id.eq(card.id))
-        .filter(TransportCardBalance::day.eq(period::today()?))
+        .filter(TransportCardBalance::day.eq(shared::today()?))
         .first()
         .await?;
 
@@ -69,7 +69,7 @@ async fn fetch(card: &TransportCard, tacom: &Tacom) -> laravel::Result<Response>
 }
 
 async fn save(card: &TransportCard, balance: &BalanceResponse) -> laravel::Result<()> {
-    let day = period::today()?;
+    let day = shared::today()?;
 
     db::transaction(async |_| {
         let current = TransportCard::query()

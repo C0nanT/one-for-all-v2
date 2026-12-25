@@ -6,8 +6,9 @@ use laravel::prelude::*;
 use laravel::time::civil::Date;
 use laravel::validation::{Field, RuleError, ValidatesRequest, ValidationRule, invalid};
 
-use crate::models::{PayableAccount, PayableAccountPayment, User};
+use crate::models::{PayableAccount, PayableAccountPayment};
 use crate::rules::{Money, ValidPeriod};
+use crate::shared::User;
 use crate::support::period;
 
 #[laravel::input]

@@ -3,7 +3,8 @@ use laravel::numeric::Decimal;
 use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 
-use super::{PayableAccount, User};
+use super::PayableAccount;
+use crate::shared::User;
 
 /// A one-off expense written down against an account. It never counts towards the totals, and
 /// deletion is logical: no query or route binding filters it for you.

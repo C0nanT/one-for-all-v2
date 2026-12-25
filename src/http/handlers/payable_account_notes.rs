@@ -5,8 +5,9 @@ use laravel::prelude::*;
 use laravel::time::civil::Date;
 use laravel::validation::{Rule, Rules, Sometimes, ValidatesRequest};
 
-use crate::models::{PayableAccount, PayableAccountNote, User};
+use crate::models::{PayableAccount, PayableAccountNote};
 use crate::rules::Money;
+use crate::shared::User;
 
 #[laravel::input(fills = PayableAccountNote)]
 #[validate(authenticated)]
