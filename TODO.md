@@ -1,20 +1,20 @@
 # TODO
 
-## Pendente
+## Pending
 
-- [ ] Revisar a responsividade: menu recolhível e telas no celular (critério manual do ticket 03).
+- [ ] Review responsiveness: collapsible menu and screens on phones (manual criterion of ticket 03).
 
-## Antes de ir para produção
+## Before going to production
 
-- [ ] Trocar as senhas dos dois usuários vindos do seeder da v1, que são fracas e iguais. A troca encerra as sessões do usuário:
+- [ ] Change the passwords of the two users that came from the v1 seeder, which are weak and identical. Changing one ends that user's sessions:
 
   ```sql
   CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
   UPDATE users
-  SET password = crypt('nova-senha', gen_salt('bf', 12)), updated_at = now()
-  WHERE email = 'fulano@example.com';
+  SET password = crypt('new-password', gen_salt('bf', 12)), updated_at = now()
+  WHERE email = 'user@example.com';
   ```
 
-- [ ] Guardar o `APP_KEY` da v1 fora do projeto e tirar `APP_KEY_V1` do `.env` (ticket 17).
-- [ ] Remover o comando de importação (ticket 18).
+- [ ] Store the v1 `APP_KEY` outside the project and remove `APP_KEY_V1` from `.env` (ticket 17).
+- [ ] Remove the import command (ticket 18).

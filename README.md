@@ -1,12 +1,12 @@
 # One-for-All v2
 
-Vários projetos em um só lugar. Monolito em [Laravel for Rust](https://laravel.com/rust/docs), com Inertia, React, TypeScript, Tailwind e PostgreSQL.
+Several projects in one place. A monolith in [Laravel for Rust](https://laravel.com/rust/docs), with Inertia, React, TypeScript, Tailwind, and PostgreSQL.
 
-## Ambiente local
+## Local environment
 
-Requisitos: [Laravel CLI](https://laravel.com/rust/docs/installation), Rust 1.99 ou mais novo, Node.js 24 e PostgreSQL.
+Requirements: [Laravel CLI](https://laravel.com/rust/docs/installation), Rust 1.99 or newer, Node.js 24, and PostgreSQL.
 
-Na primeira vez, prepare o projeto e ajuste `DATABASE_URL` no `.env`:
+The first time, set up the project and adjust `DATABASE_URL` in `.env`:
 
 ```sh
 cp .env.example .env
@@ -14,16 +14,16 @@ npm ci
 laravel key:generate
 ```
 
-Crie as tabelas:
+Create the tables:
 
 ```sh
 laravel migrate
 ```
 
-Inicie a aplicação:
+Start the application:
 
 ```sh
 laravel dev
 ```
 
-Ela abre em <http://localhost:8000>, ou na porta definida em `SERVER_PORT`.
+It opens at <http://localhost:8000>, or on the port set in `SERVER_PORT`.

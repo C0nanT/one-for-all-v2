@@ -2,44 +2,44 @@
 
 Status: ready-for-agent
 
-Spec única da reescrita. O detalhe está em quatro specs, que **fazem parte desta** e devem ser lidas junto:
+Single spec for the rewrite. The detail lives in four specs, which **are part of this one** and must be read together with it:
 
-- `specs/01-fundacao-e-acesso.md`: tickets 01 a 03
-- `specs/02-contas-a-pagar.md`: tickets 04 a 10
-- `specs/03-cartao-de-transporte.md`: tickets 11 a 14
-- `specs/04-importacao-v1.md`: tickets 15 a 18
+- `specs/01-foundation-and-access.md`: tickets 01 to 03
+- `specs/02-accounts-payable.md`: tickets 04 to 10
+- `specs/03-transport-card.md`: tickets 11 to 14
+- `specs/04-v1-import.md`: tickets 15 to 18
 
-Quem implementa um ticket lê a spec indicada nele. Quem revisa o conjunto confere as quatro.
+Whoever implements a ticket reads the spec it names. Whoever reviews the whole checks all four.
 
 ## Problem Statement
 
-O One-for-All v1, em Laravel PHP e Vue, funciona, mas tem cadastro aberto, sessão que nunca expira, defeitos em pagamentos, notas e saldo de cartão, e duas aplicações para um só operador.
+One-for-All v1, in Laravel PHP and Vue, works, but it has open registration, sessions that never expire, defects in payments, notes, and card balances, and two applications for a single operator.
 
 ## Solution
 
-Um monolito em Laravel for Rust, com telas Inertia e React, que mantém as regras da v1, corrige os defeitos conhecidos e recebe o histórico existente.
+A monolith in Laravel for Rust, with Inertia and React screens, that keeps the v1 rules, fixes the known defects, and receives the existing history.
 
 ## User Stories
 
-Ver a seção User Stories de cada spec detalhada.
+See the User Stories section of each detailed spec.
 
 ## Implementation Decisions
 
-- As decisões de cada módulo estão na spec dele. As regras transversais (dinheiro, datas, validação, erros, idioma) estão na spec 01 e valem para todas.
-- A ordem é dada pelo campo "Blocked by" dos tickets. Depois do ticket 03, contas (04 a 10) e cartões (11 a 14) podem andar em paralelo.
+- Each module's decisions are in its spec. The cross-cutting rules (money, dates, validation, errors, language) are in spec 01 and apply to all of them.
+- The order is given by the tickets' "Blocked by" field. After ticket 03, accounts (04 to 10) and cards (11 to 14) can move in parallel.
 
 ## Testing Decisions
 
-- Um bom teste confere só o comportamento visto de fora. Seams acordados:
-  - testes HTTP de feature sobre a aplicação completa, com PostgreSQL real isolado por teste;
-  - Tacom simulada pelo cliente HTTP falso do framework;
-  - execução direta do comando de importação.
-- Os testes usam banco, então são testes de estado compartilhado.
+- A good test checks only the behavior seen from outside. Agreed seams:
+  - HTTP feature tests against the full application, with real PostgreSQL isolated per test;
+  - Tacom simulated by the framework's fake HTTP client;
+  - direct execution of the import command.
+- The tests use a database, so they are shared-state tests.
 
 ## Out of Scope
 
-Ver a seção Out of Scope de cada spec detalhada.
+See the Out of Scope section of each detailed spec.
 
 ## Further Notes
 
-- Tickets 14 e 17 são gates humanos. O 17 grava os dados reais da v1.
+- Tickets 14 and 17 are human gates. Ticket 17 writes the real v1 data.

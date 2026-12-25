@@ -2,22 +2,22 @@
 
 > **Difficulty:** Standard: **suggested model:** Sonnet (Claude Code) / Sonnet (Cursor). Suggestion only, use whatever model you have to hand.
 
-**Spec:** `../specs/02-contas-a-pagar.md` (visão geral: `../SPEC.md`)
+**Spec:** `../specs/02-accounts-payable.md` (overview: `../SPEC.md`)
 
-**What to build:** Ao entrar, o operador vê um gráfico de rosca com as contas do mês anterior pagas, não pagas e sem cobrança, e clica para ir a Contas a pagar.
+**What to build:** On logging in, the operator sees a donut chart with the previous month's accounts that are paid, unpaid, and without charge, and clicks to go to Accounts payable.
 
 **Seams:**
 
-- Testes HTTP de feature sobre a aplicação completa, com PostgreSQL real isolado por teste
+- HTTP feature tests against the full application, with real PostgreSQL isolated per test
 
-**Blocked by:** `08-renomear-e-excluir-conta`
+**Blocked by:** `08-rename-and-delete-account`
 
 Status: ready-for-human
 
-- [x] Usa o mês anterior com o mesmo cálculo da tela de contas, nunca antes de 09/2025
-- [x] Sem contas excluídas, a soma dos três números é igual ao total de contas
-- [x] Conta excluída com pagamento conta em paga ou sem cobrança e sai do total de ativas; não pagas nunca fica negativo
-- [x] A soma aparece no centro, e a legenda traz nome e número de cada fatia
-- [x] Clicar leva a Contas a pagar
-- [x] Sem contas no período, mostra uma mensagem em vez do gráfico
-- [x] Legível nos dois temas, em conferência manual
+- [x] Uses the previous month with the same calculation as the accounts screen, never before 09/2025
+- [x] Without deleted accounts, the sum of the three numbers equals the total of accounts
+- [x] A deleted account with a payment counts as paid or no charge and leaves the total of active ones; unpaid is never negative
+- [x] The sum appears in the center, and the legend has the name and number of each slice
+- [x] Clicking goes to Accounts payable
+- [x] Without accounts in the period, it shows a message instead of the chart
+- [x] Readable in both themes, by manual check
