@@ -2,7 +2,6 @@
 
 use laravel::time::ToSpan;
 use laravel::time::civil::{Date, date};
-use laravel::validation::{Field, RuleError, ValidationRule};
 
 /// The first month the screens navigate to. Earlier months are still served.
 pub const MINIMUM: Date = date(2025, 9, 1);
@@ -25,18 +24,6 @@ pub fn parse(text: &str) -> Option<Date> {
     let parsed = Date::new(year.parse().ok()?, month.parse().ok()?, day.parse().ok()?).ok()?;
 
     Some(parsed.first_of_month())
-}
-
-/// Accepts what [`parse`] reads.
-pub struct ValidPeriod;
-
-impl ValidationRule for ValidPeriod {
-    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        match field.value.and_then(|value| value.as_str()).and_then(parse) {
-            Some(_) => Ok(()),
-            None => Err(field.reject("The :attribute field must be a valid month.")),
-        }
-    }
 }
 
 pub fn format(period: Date) -> String {

@@ -1,15 +1,5 @@
 import { formatMoney } from '@/lib/money';
-
-export interface Summary {
-    total: string;
-    payers: {
-        id: number;
-        name: string;
-        amount: string;
-        /** `0.0` to `100.0` */
-        percentage: string;
-    }[];
-}
+import type { Summary } from '@/types/payable-accounts';
 
 export default function MonthSummary({ summary }: { summary: Summary }) {
     return (

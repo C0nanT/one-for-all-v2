@@ -1,4 +1,4 @@
-import { Form, router } from '@inertiajs/react';
+import { Form, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
 import Button from '@/components/Button';
@@ -15,20 +15,9 @@ interface Props {
 export default function AccountActions({ accountId, accountName }: Props) {
     const [renaming, setRenaming] = useState(false);
     const [deleting, setDeleting] = useState(false);
-    const [processing, setProcessing] = useState(false);
+    const { delete: destroy, processing } = useForm();
 
     const url = `/accounts-payable/${accountId}`;
-
-    function destroy() {
-        router.delete(url, {
-            preserveScroll: true,
-            onStart: () => setProcessing(true),
-            onFinish: () => {
-                setProcessing(false);
-                setDeleting(false);
-            },
-        });
-    }
 
     return (
         <>
@@ -79,7 +68,7 @@ export default function AccountActions({ accountId, accountName }: Props) {
                 description={`Delete "${accountName}"? It leaves every month, and what was already paid stays in the totals.`}
                 confirmLabel="Delete"
                 processing={processing}
-                onConfirm={destroy}
+                onConfirm={() => destroy(url, { preserveScroll: true, onFinish: () => setDeleting(false) })}
                 onClose={() => setDeleting(false)}
             />
         </>

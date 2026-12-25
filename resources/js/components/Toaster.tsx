@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 import { currentToasts, dismissToast, subscribeToToasts, type Toast } from '@/lib/toast';
 
@@ -6,11 +6,23 @@ const noToasts: Toast[] = [];
 
 export default function Toaster() {
     const toasts = useSyncExternalStore(subscribeToToasts, currentToasts, () => noToasts);
+    const ref = useRef<HTMLDivElement>(null);
+
+    // Showing it again puts it above any dialog opened since, which `z-index` can't do.
+    useEffect(() => {
+        ref.current?.hidePopover();
+
+        if (toasts.length > 0) {
+            ref.current?.showPopover();
+        }
+    }, [toasts]);
 
     return (
         <div
+            ref={ref}
+            popover="manual"
             aria-live="polite"
-            className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-end gap-2"
+            className="pointer-events-none fixed inset-x-4 top-auto bottom-4 flex w-auto flex-col items-end gap-2 overflow-visible bg-transparent"
         >
             {toasts.map((toast) => (
                 <div

@@ -10,6 +10,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.date("period");
             table.timestamps();
             table.unique(["payable_account_id", "period"]);
+            table.index("period");
         })
         .await
 }

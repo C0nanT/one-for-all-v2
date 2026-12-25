@@ -11,6 +11,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.date("date");
             table.soft_deletes();
             table.timestamps();
+            table.index("date");
         })
         .await
 }

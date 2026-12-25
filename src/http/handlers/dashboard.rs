@@ -3,25 +3,26 @@ use laravel::inertia::{self, Page, props};
 use serde::Serialize;
 
 use crate::models::{PayableAccount, PayableAccountPayment};
-use crate::period;
+use crate::support::period;
 
 /// How the accounts stand in one month.
 #[derive(Serialize)]
 struct Counts {
-    paid: usize,
-    unpaid: usize,
-    paid_zero: usize,
+    paid: u64,
+    unpaid: u64,
+    paid_zero: u64,
 }
 
 impl Counts {
     /// Payments of deleted accounts still count as settled, while only active accounts make up the
     /// total, so `unpaid` can come out short and stops at zero.
-    fn new(active_accounts: usize, payments: &[PayableAccountPayment]) -> Self {
-        let paid_zero = payments.iter().filter(|payment| payment.amount.is_zero()).count();
+    fn new(active_accounts: u64, payments: &[PayableAccountPayment]) -> Self {
+        let settled = payments.len() as u64;
+        let paid_zero = payments.iter().filter(|payment| payment.amount.is_zero()).count() as u64;
 
         Self {
-            paid: payments.len() - paid_zero,
-            unpaid: active_accounts.saturating_sub(payments.len()),
+            paid: settled - paid_zero,
+            unpaid: active_accounts.saturating_sub(settled),
             paid_zero,
         }
     }
@@ -37,7 +38,7 @@ pub async fn show() -> laravel::Result<Page> {
         .await?;
     let active_accounts = PayableAccount::query()
         .filter(PayableAccount::deleted_at.is_null())
-        .get()
+        .count()
         .await?;
 
     head::merge(Head::new().title("Dashboard"));
@@ -46,7 +47,7 @@ pub async fn show() -> laravel::Result<Page> {
         "Dashboard",
         props! {
             period => period::format(period),
-            counts => Counts::new(active_accounts.len(), &payments),
+            counts => Counts::new(active_accounts, &payments),
         },
     ))
 }

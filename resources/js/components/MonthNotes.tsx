@@ -1,25 +1,13 @@
-import { Form, router } from '@inertiajs/react';
+import { Form, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
 import Button from '@/components/Button';
 import Dialog from '@/components/Dialog';
 import Field from '@/components/Field';
 import MoneyField from '@/components/MoneyField';
-import type { UserOption } from '@/components/PaymentForm';
+import { shortDate } from '@/lib/date';
 import { amountToDigits, formatMoney } from '@/lib/money';
-
-export interface Note {
-    id: number;
-    payable_account_id: number;
-    /** `null` when the account was deleted. */
-    account_name: string | null;
-    author: { id: number; name: string };
-    text: string;
-    /** Decimal text */
-    amount: string;
-    /** `YYYY-MM-DD` */
-    date: string;
-}
+import type { Note, UserOption } from '@/types/payable-accounts';
 
 interface AccountOption {
     id: number;
@@ -37,23 +25,13 @@ interface Props {
 
 const DELETED_ACCOUNT = 'Deleted account';
 
-const shortDate = (date: string) => date.split('-').reverse().join('/');
-
 /** The one-off expenses of the month on screen. They don't count towards the totals. */
 export default function MonthNotes({ notes, accounts, users, today }: Props) {
     const [creating, setCreating] = useState(false);
     const [editing, setEditing] = useState<Note>();
-    const [deletingId, setDeletingId] = useState<number>();
+    const { delete: destroy, processing: deleting } = useForm();
 
     const options = accounts.toSorted((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-
-    function destroy(note: Note) {
-        router.delete(`/payable-account-notes/${note.id}`, {
-            preserveScroll: true,
-            onStart: () => setDeletingId(note.id),
-            onFinish: () => setDeletingId(undefined),
-        });
-    }
 
     return (
         <section aria-labelledby="notes-title" className="flex flex-col gap-3">
@@ -88,8 +66,10 @@ export default function MonthNotes({ notes, accounts, users, today }: Props) {
                                 <Button
                                     variant="ghost"
                                     aria-label={`Delete note ${note.text}`}
-                                    disabled={deletingId === note.id}
-                                    onClick={() => destroy(note)}
+                                    disabled={deleting}
+                                    onClick={() =>
+                                        destroy(`/payable-account-notes/${note.id}`, { preserveScroll: true })
+                                    }
                                 >
                                     Delete
                                 </Button>

@@ -7,8 +7,8 @@ use laravel::time::civil::Date;
 use laravel::validation::{Field, RuleError, ValidatesRequest, ValidationRule, invalid};
 
 use crate::models::{PayableAccount, PayableAccountPayment, User};
-use crate::money::Money;
-use crate::period::{self, ValidPeriod};
+use crate::rules::{Money, ValidPeriod};
+use crate::support::period;
 
 #[laravel::input]
 pub struct PaymentInput {

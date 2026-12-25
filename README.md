@@ -28,7 +28,7 @@ A extensão `pgcrypto` gera o hash da senha. Ative-a uma vez por banco, com um u
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 ```
 
-A senha pode ter até 72 bytes. Grave o e-mail em minúsculas, porque o login converte o e-mail digitado antes de procurar o usuário.
+A senha pode ter até 72 bytes. O login diferencia maiúsculas de minúsculas no e-mail.
 
 ### Criar usuário
 
@@ -36,7 +36,7 @@ A senha pode ter até 72 bytes. Grave o e-mail em minúsculas, porque o login co
 INSERT INTO users (name, email, password, created_at, updated_at)
 VALUES (
     'Fulano de Tal',
-    lower('fulano@example.com'),
+    'fulano@example.com',
     crypt('senha-ficticia-123', gen_salt('bf', 12)),
     now(),
     now()
@@ -49,7 +49,7 @@ VALUES (
 UPDATE users
 SET password = crypt('outra-senha-ficticia-456', gen_salt('bf', 12)),
     updated_at = now()
-WHERE email = lower('fulano@example.com');
+WHERE email = 'fulano@example.com';
 ```
 
 A troca encerra todas as sessões desse usuário. Não é preciso apagar nada na tabela `sessions`.
@@ -71,8 +71,6 @@ cargo run -- v1:import
 ```
 
 A simulação faz as mesmas conferências e o mesmo resumo, e desfaz a gravação no fim. Depois da importação, remova `V1_DATABASE_URL` e `APP_KEY_V1` do `.env`.
-
-O e-mail é importado como está. Se o comando avisar que um usuário tem maiúsculas no e-mail, converta-o para minúsculas na v2, ou ele não consegue entrar.
 
 A senha da Tacom de cada cartão é decifrada com `APP_KEY_V1` e gravada com o `APP_KEY` da v2, que precisa continuar o mesmo depois. Se alguma senha não puder ser lida, nada é importado e o comando lista os ids de todos os cartões com problema. Se forem todos, a chave provavelmente está errada.
 

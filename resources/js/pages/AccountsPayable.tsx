@@ -5,11 +5,13 @@ import AccountActions from '@/components/AccountActions';
 import Button from '@/components/Button';
 import Dialog from '@/components/Dialog';
 import Field from '@/components/Field';
-import MonthNotes, { type Note } from '@/components/MonthNotes';
-import MonthSummary, { type Summary } from '@/components/MonthSummary';
+import MonthNotes from '@/components/MonthNotes';
+import MonthSummary from '@/components/MonthSummary';
 import PaymentActions from '@/components/PaymentActions';
-import PaymentForm, { type Payment, type UserOption } from '@/components/PaymentForm';
+import PaymentForm from '@/components/PaymentForm';
+import { formatMonth, shortDate } from '@/lib/date';
 import { formatMoney } from '@/lib/money';
+import type { Note, Payment, Summary, UserOption } from '@/types/payable-accounts';
 
 interface Account {
     id: number;
@@ -32,12 +34,8 @@ interface Props {
 
 const statusLabels = { unpaid: 'Unpaid', paid: 'Paid', paid_zero: 'No charge' };
 
-const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-
 const monthLink =
     'rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground';
-
-const shortMonth = (period: string) => period.split('-').reverse().join('/');
 
 const hrefFor = (period: string) => `/accounts-payable?period=${period}`;
 
@@ -77,7 +75,7 @@ export default function AccountsPayable({ period, min_period, accounts, summary,
                     </Button>
                 )}
                 <p className="min-w-44 text-center font-medium first-letter:uppercase" aria-live="polite">
-                    {monthName.format(new Date(`${period}-01T00:00:00Z`))}
+                    {formatMonth(period)}
                 </p>
                 <Link href={hrefFor(shift(period, 1))} className={monthLink}>
                     Next
@@ -110,9 +108,7 @@ export default function AccountsPayable({ period, min_period, accounts, summary,
                                         {account.payment ? formatMoney(account.payment.amount) : '—'}
                                     </td>
                                     <td className="p-3">{account.payment?.payer?.name ?? '—'}</td>
-                                    <td className="p-3">
-                                        {account.payment ? shortMonth(account.payment.period) : '—'}
-                                    </td>
+                                    <td className="p-3">{account.payment ? shortDate(account.payment.period) : '—'}</td>
                                     <td className="p-3">
                                         <div className="flex flex-wrap justify-end gap-2">
                                             {!account.payment && (
