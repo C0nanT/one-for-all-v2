@@ -12,13 +12,13 @@
 
 **Blocked by:** `03-move-transport-card`
 
-Status: ready-for-agent
+Status: ready-for-human
 
-- [ ] Everything specific to accounts payable on the backend lives in its module, which declares its own routes
-- [ ] The month rules and the money validation rule are in this module, not in the shared area
-- [ ] The module refers only to itself, the shared area, and the framework
-- [ ] The seeder of initial accounts still works
-- [ ] The commits contain moves and import changes only, with no rewritten logic
-- [ ] Addresses, page data, and messages are unchanged, and no migration was added
-- [ ] Existing test assertions are unchanged; only imports may differ
-- [ ] All CI commands pass (Rust and frontend)
+- [x] Everything specific to accounts payable on the backend lives in its module, which declares its own routes
+- [x] The month rules and the money validation rule are in this module, not in the shared area
+- [x] The module refers only to itself, the shared area, and the framework
+- [x] The seeder of initial accounts still works
+- [x] The commits contain moves and import changes only, with no rewritten logic
+- [x] Addresses, page data, and messages are unchanged, and no migration was added
+- [x] Existing test assertions are unchanged; only imports may differ
+- [x] All CI commands pass (Rust and frontend)

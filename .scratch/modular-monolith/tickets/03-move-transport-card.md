@@ -13,13 +13,13 @@
 
 **Blocked by:** `01-remove-v1-import`
 
-Status: ready-for-agent
+Status: ready-for-human
 
-- [ ] Everything specific to transport card on the backend lives in its module, which declares its own routes
-- [ ] The shared area holds the user model and today's date, and refers to no module
-- [ ] The month rules stay out of the shared area
-- [ ] The module refers only to itself, the shared area, and the framework
-- [ ] Items are private unless the module's root or the tests need them
-- [ ] Addresses, page data, messages, and Tacom requests are unchanged, and no migration was added
-- [ ] Existing test assertions are unchanged; only imports may differ
-- [ ] All CI commands pass (Rust and frontend)
+- [x] Everything specific to transport card on the backend lives in its module, which declares its own routes
+- [x] The shared area holds the user model and today's date, and refers to no module
+- [x] The month rules stay out of the shared area
+- [x] The module refers only to itself, the shared area, and the framework
+- [x] Items are private unless the module's root or the tests need them
+- [x] Addresses, page data, messages, and Tacom requests are unchanged, and no migration was added
+- [x] Existing test assertions are unchanged; only imports may differ
+- [x] All CI commands pass (Rust and frontend)

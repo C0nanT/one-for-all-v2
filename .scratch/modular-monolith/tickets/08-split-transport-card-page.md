@@ -12,10 +12,10 @@
 
 **Blocked by:** `07-reorganize-frontend`
 
-Status: ready-for-agent
+Status: ready-for-human
 
-- [ ] The page composes the screen, and the card list, form, and balance each have a focused component
-- [ ] The balance's loading, refresh, and error states behave as before
-- [ ] Adding, editing, deleting, and looking up a balance were each tried once, against a development database and not the real data
-- [ ] Existing test assertions are unchanged; only imports may differ
-- [ ] All CI commands pass (Rust and frontend)
+- [x] The page composes the screen, and the card list, form, and balance each have a focused component
+- [x] The balance's loading, refresh, and error states behave as before
+- [x] Adding, editing, deleting, and looking up a balance were each tried once, against a development database and not the real data
+- [x] Existing test assertions are unchanged; only imports may differ
+- [x] All CI commands pass (Rust and frontend)

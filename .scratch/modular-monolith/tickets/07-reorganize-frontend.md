@@ -12,13 +12,13 @@
 
 **Blocked by:** `06-move-home`
 
-Status: ready-for-agent
+Status: ready-for-human
 
-- [ ] Components, helpers, and types specific to one project are in the frontend module of the same name
-- [ ] The frontend shared area holds only generic interface pieces and what several modules use, and imports no module
-- [ ] Pages keep their location and names
-- [ ] Each page imports only its own module and the shared area
-- [ ] The menu is still one explicit list in the shared layout
-- [ ] Every screen was opened and every dialog used once, against a development database and not the real data
-- [ ] Existing test assertions are unchanged; only imports may differ
-- [ ] All CI commands pass (Rust and frontend)
+- [x] Components, helpers, and types specific to one project are in the frontend module of the same name
+- [x] The frontend shared area holds only generic interface pieces and what several modules use, and imports no module
+- [x] Pages keep their location and names
+- [x] Each page imports only its own module and the shared area
+- [x] The menu is still one explicit list in the shared layout
+- [x] Every screen was opened and every dialog used once, against a development database and not the real data
+- [x] Existing test assertions are unchanged; only imports may differ
+- [x] All CI commands pass (Rust and frontend)
