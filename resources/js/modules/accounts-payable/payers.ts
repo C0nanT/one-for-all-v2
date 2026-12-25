@@ -1,4 +1,4 @@
-import type { UserOption } from '@/types/payable-accounts';
+import type { UserOption } from '@/modules/accounts-payable/types';
 
 const colors = [
     { solid: 'bg-chart-1', soft: 'bg-chart-1/30 dark:bg-chart-1/45' },

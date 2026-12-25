@@ -1,14 +1,14 @@
 import { Form, useForm } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
-import ActionsMenu from '@/components/ActionsMenu';
-import Button from '@/components/Button';
-import ConfirmDialog from '@/components/ConfirmDialog';
-import Dialog from '@/components/Dialog';
-import Field from '@/components/Field';
-import Icon from '@/components/Icon';
-import PageHeader from '@/components/PageHeader';
-import { formatMoney } from '@/lib/money';
+import ActionsMenu from '@/shared/components/ActionsMenu';
+import Button from '@/shared/components/Button';
+import ConfirmDialog from '@/shared/components/ConfirmDialog';
+import Dialog from '@/shared/components/Dialog';
+import Field from '@/shared/components/Field';
+import Icon from '@/shared/components/Icon';
+import PageHeader from '@/shared/components/PageHeader';
+import { formatMoney } from '@/shared/lib/money';
 
 interface Card {
     id: number;

@@ -1,15 +1,15 @@
 import { Form, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
-import ActionsMenu from '@/components/ActionsMenu';
-import Button from '@/components/Button';
-import Dialog from '@/components/Dialog';
-import Field from '@/components/Field';
-import Icon from '@/components/Icon';
-import MoneyField from '@/components/MoneyField';
-import { shortDate } from '@/lib/date';
-import { amountToDigits, formatMoney } from '@/lib/money';
-import type { Note, UserOption } from '@/types/payable-accounts';
+import ActionsMenu from '@/shared/components/ActionsMenu';
+import Button from '@/shared/components/Button';
+import Dialog from '@/shared/components/Dialog';
+import Field from '@/shared/components/Field';
+import Icon from '@/shared/components/Icon';
+import MoneyField from '@/shared/components/MoneyField';
+import { shortDate } from '@/modules/accounts-payable/date';
+import { amountToDigits, formatMoney } from '@/shared/lib/money';
+import type { Note, UserOption } from '@/modules/accounts-payable/types';
 
 interface AccountOption {
     id: number;

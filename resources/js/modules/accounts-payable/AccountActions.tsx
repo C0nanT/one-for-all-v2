@@ -1,13 +1,13 @@
 import { Form, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
-import ActionsMenu from '@/components/ActionsMenu';
-import Button from '@/components/Button';
-import ConfirmDialog from '@/components/ConfirmDialog';
-import Dialog from '@/components/Dialog';
-import Field from '@/components/Field';
-import PaymentForm from '@/components/PaymentForm';
-import type { Account, UserOption } from '@/types/payable-accounts';
+import ActionsMenu from '@/shared/components/ActionsMenu';
+import Button from '@/shared/components/Button';
+import ConfirmDialog from '@/shared/components/ConfirmDialog';
+import Dialog from '@/shared/components/Dialog';
+import Field from '@/shared/components/Field';
+import PaymentForm from '@/modules/accounts-payable/PaymentForm';
+import type { Account, UserOption } from '@/modules/accounts-payable/types';
 
 interface Props {
     account: Account;

@@ -1,8 +1,8 @@
 import '../css/app.css';
 import { createInertiaApp, router } from '@inertiajs/react';
 
-import Toaster from '@/components/Toaster';
-import AppLayout from '@/layouts/AppLayout';
+import Toaster from '@/shared/components/Toaster';
+import AppLayout from '@/shared/layouts/AppLayout';
 
 const pagesWithoutMenu = ['Login', 'Error'];
 

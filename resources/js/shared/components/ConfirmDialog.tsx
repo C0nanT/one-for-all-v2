@@ -1,5 +1,5 @@
-import Button from '@/components/Button';
-import Dialog from '@/components/Dialog';
+import Button from '@/shared/components/Button';
+import Dialog from '@/shared/components/Dialog';
 
 interface Props {
     open: boolean;

@@ -1,5 +1,5 @@
-import Field from '@/components/Field';
-import { digitsToAmount, formatMoney, typedDigits } from '@/lib/money';
+import Field from '@/shared/components/Field';
+import { digitsToAmount, formatMoney, typedDigits } from '@/shared/lib/money';
 
 interface Props {
     label: string;

@@ -1,9 +1,9 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
-import Button from '@/components/Button';
-import Icon, { type IconName } from '@/components/Icon';
-import { useTheme } from '@/lib/theme';
+import Button from '@/shared/components/Button';
+import Icon, { type IconName } from '@/shared/components/Icon';
+import { useTheme } from '@/shared/lib/theme';
 
 const pages: { href: string; label: string; icon: IconName }[] = [
     { href: '/', label: 'Dashboard', icon: 'home' },
