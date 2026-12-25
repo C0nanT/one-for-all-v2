@@ -19,13 +19,14 @@ Consult `<docs>/validation.md` and `<docs>/requests.md` (locate via `node .agent
 - Use `laravel::numeric::Decimal` (never `f64`) for money and exact decimal values.
 - Mark filter/search structs with `#[laravel::query]` and extract them with `Query<T>`. Fields with fallbacks (`Option<T>`, `#[default]`, `#[default = value]`) are lenient—bad or blank query parameters fall back cleanly instead of failing the page.
 - Write custom messages, `label` values, and `field.reject(...)` text in plain English, without `lang::get!`. Laravel translates them by their English text, so add that text to the application's `lang/*.json` files if it has any.
-- Keep one-off custom rules in the handler file that uses them; place reusable `ValidationRule` implementations in `src/rules.rs` or `src/rules/`.
+- Keep one-off custom rules in the handler file that uses them; place reusable `ValidationRule` implementations in the module's `rules.rs` or `rules/`.
 
 ```rust
 use laravel::model::create;
 use laravel::prelude::*;
 
-use crate::models::{Post, User};
+use crate::modules::blog::models::Post;
+use crate::shared::User;
 
 #[laravel::input(fills = Post)]
 #[validate(authenticated)]

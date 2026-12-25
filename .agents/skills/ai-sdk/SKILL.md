@@ -17,13 +17,13 @@ Consult `<docs>/ai.md` (locate via `node .agents/skills/writing-laravel-rust-app
 ## Choosing the Right Primitive
 
 - One-off text or ad-hoc structured output: `ai::prompt("...")` or `ai::agent("instructions").output::<T>().prompt("...")`.
-- Reusable agents (`src/ai/agents/`): `#[ai::agent(...)]` on a unit struct for static configuration, or on `impl Agent for MyAgent` when the agent carries per-invocation state or defines `instructions()`, `tools()`, `prepare_step()`, `stop_when()`, or `middleware()`.
+- Reusable agents (`src/modules/<module>/ai/agents/`): `#[ai::agent(...)]` on a unit struct for static configuration, or on `impl Agent for MyAgent` when the agent carries per-invocation state or defines `instructions()`, `tools()`, `prepare_step()`, `stop_when()`, or `middleware()`.
 - Classification and routing (spam checks, moderation, triage, picking from a list): prefer `ai::classify(...)`, `#[derive(ai::Choice)]` / `#[derive(ai::Classify)]`, or prelude shortcuts (`text.decide("...")`, `items.decide("...", input)`) over prompting a chat model and parsing prose.
-- Media and embeddings: `ai::image(...)` / `.to_image()`, `ai::audio(...)` / `.to_audio()`, `ai::transcribe(...)` / `.to_transcription()`, and `ai::embed(...)` / `ai::embeddings(...)` / `.to_embedding()`. Offload slow media generation and bulk embedding backfills to queued jobs (`src/jobs/`) or workflows (`src/workflows/`) rather than blocking HTTP requests.
+- Media and embeddings: `ai::image(...)` / `.to_image()`, `ai::audio(...)` / `.to_audio()`, `ai::transcribe(...)` / `.to_transcription()`, and `ai::embed(...)` / `ai::embeddings(...)` / `.to_embedding()`. Offload slow media generation and bulk embedding backfills to queued jobs (`jobs/`) or workflows (`workflows/`) rather than blocking HTTP requests.
 
 ## Agents, Structured Output & Tools
 
-- Keep reusable agents in `src/ai/agents/` and shared tools in `src/ai/tools/`, or colocate a single-agent tool in the agent's file. Declare `pub mod ai;` in `src/lib.rs` (and submodules in `mod.rs`) so Cargo compiles them.
+- Keep reusable agents in `src/modules/<module>/ai/agents/` and shared tools in `src/modules/<module>/ai/tools/`, or colocate a single-agent tool in the agent's file. Declare `ai` in the module's `mod.rs` (and its submodules in their own `mod.rs`) so Cargo compiles them.
 - Bring `laravel::ai::Agent` into scope at call sites: `.prompt(...)`, `.for_user(...)`, `.resume_approvals(...)`, and `MyAgent::fake()` are trait methods on `Agent`.
 - For structured output, derive `Serialize`, `Deserialize`, and `laravel::ai::Schema` on the output struct or enum. Write `///` doc comments on fields and variants to emit JSON Schema descriptions, and add `#[validate(min = ..., max = ..., min_length = ..., max_length = ..., min_items = ..., max_items = ..., pattern = ...)]` when types alone are not tight enough. Laravel retries once automatically on malformed JSON or validation failures.
 - Mark tool functions with `#[ai::tool]` on an `async fn` and register them with `ai::tools![lookup_order, ai::tools::web_search()]` (or `ai::tools::agent(...)` to delegate to a sub-agent). Leading `&MyAgent` (shared reference only, because tools run concurrently), `Inject<T>`, `Section<T>`, and `ToolContext` parameters are injected automatically and omitted from the model's JSON Schema.
@@ -31,12 +31,12 @@ Consult `<docs>/ai.md` (locate via `node .agents/skills/writing-laravel-rust-app
 - Pass `&input.file` (`&UploadedFile`) directly to `.attach(...)` (or use `Attachment::from_storage(...)`, `from_storage_disk(...)`, `from_bytes(...)`, `from_url(...)`, or `from_path(...)`) across prompts, embeddings, classification, images, and transcriptions.
 
 ```rust
-// src/ai/agents/support_agent.rs
+// src/modules/support/ai/agents/support_agent.rs
 use laravel::ai::{self, Agent, Schema, Tools};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::models::Order;
+use crate::modules::support::models::Order;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Schema)]
 pub struct SupportReply {
@@ -100,8 +100,9 @@ impl Agent for SupportAgent {
 - Fake non-agent capabilities with `ai::fake_images()`, `ai::fake_audio()`, `ai::fake_transcriptions()`, `ai::fake_embeddings()`, and `ai::fake_classification()`. Because `#[ai::tool]` leaves the underlying `async fn` intact, you can also call tool functions directly in unit tests.
 
 ```rust
-use app::ai::agents::{SupportAgent, SupportReply};
-use app::models::{Order, User};
+use app::modules::support::ai::agents::{SupportAgent, SupportReply};
+use app::modules::support::models::Order;
+use app::shared::User;
 use laravel::ai::{Agent, Reply};
 use laravel::testing::prelude::*;
 use serde_json::json;
