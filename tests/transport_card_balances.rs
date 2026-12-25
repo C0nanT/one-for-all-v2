@@ -2,12 +2,14 @@ use std::io;
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
 
-use app::http::handlers::sessions;
+use app::http::handlers::{sessions, transport_cards};
 use app::models::{TransportCard, User};
 use app::services::tacom::TacomError;
 use laravel::http::client::{self, FakeHandler, HttpFake};
 use laravel::model::create;
+use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
 use laravel::{crypt, db};
 use tracing_subscriber::fmt::format::FmtSpan;
 
@@ -27,6 +29,14 @@ fn tacom_answering(card: impl Into<FakeHandler>) -> HttpFake {
         .with("*/auth2/login", json!({ "access_token": "token-ficticio" }))
         .with("*/findCartao/*", card)
         .prevent_stray_requests()
+}
+
+fn instant(text: &str) -> Timestamp {
+    text.parse().expect("a valid instant")
+}
+
+async fn fetched(request: impl IntoFuture<Output = TestResponse>) -> serde_json::Value {
+    request.await.assert_ok().json()
 }
 
 async fn make_password_unreadable(card: &TransportCard) -> laravel::Result<()> {
@@ -127,10 +137,11 @@ async fn the_balance_may_be_a_number_or_text(app: Application) -> laravel::Resul
         (json!("7.3"), "7.30"),
         (json!(0), "0.00"),
         (json!(-4.5), "-4.50"),
+        (json!("99999999.99"), "99999999.99"),
     ] {
         let _tacom = tacom_answering(json!({ "saldo": sent }));
 
-        app.get(balance_path(&card))
+        app.put(balance_path(&card))
             .acting_as(&user)
             .await
             .assert_ok()
@@ -152,7 +163,7 @@ async fn fields_missing_from_tacom_have_fallbacks(app: Application) -> laravel::
     ] {
         let _tacom = tacom_answering(answer);
 
-        app.get(balance_path(&card))
+        app.put(balance_path(&card))
             .acting_as(&user)
             .await
             .assert_ok()
@@ -200,7 +211,7 @@ async fn a_failed_login_is_a_bad_gateway(app: Application) -> laravel::Result<()
 async fn a_failed_lookup_is_a_bad_gateway(app: Application) -> laravel::Result<()> {
     let user = operator().await?;
     let card = create!(TransportCard::factory() {}).await?;
-    let lookups: [(FakeHandler, &str); 6] = [
+    let lookups: [(FakeHandler, &str); 7] = [
         (500.into(), "step=lookup, reason=refused, status=500"),
         (json!({}).into(), "step=lookup, reason=unusable response, status=200"),
         (
@@ -209,6 +220,10 @@ async fn a_failed_lookup_is_a_bad_gateway(app: Application) -> laravel::Result<(
         ),
         (
             json!({ "saldo": "indisponível" }).into(),
+            "step=lookup, reason=unusable response, status=200",
+        ),
+        (
+            json!({ "saldo": 100_000_000 }).into(),
             "step=lookup, reason=unusable response, status=200",
         ),
         (
@@ -325,7 +340,7 @@ async fn logs_and_traces_have_no_personal_data(app: Application) -> laravel::Res
         let _tacom = tacom_answering(answer);
         let log = Log::default();
         let recording = log.record();
-        let response = app.get(balance_path(&card)).acting_as(&user).await;
+        let response = app.put(balance_path(&card)).acting_as(&user).await;
         drop(recording);
 
         let log = log.text();
@@ -373,6 +388,188 @@ async fn a_missing_card_has_no_balance(app: Application) -> laravel::Result<()> 
 }
 
 #[laravel::test]
+async fn the_balance_of_the_day_is_reused(app: Application) -> laravel::Result<()> {
+    let user = operator().await?;
+    let card = create!(TransportCard::factory() {}).await?;
+    let tacom = tacom_answering(json!({
+        "saldo": 25.5,
+        "codExternoCartao": "0099887766",
+        "dataUsoCartao": "24/12/2026 08:15",
+        "dependenteTitular": { "dependente": { "nome": "Fulana de Tal" } },
+    }));
+
+    let first = fetched(app.get(balance_path(&card)).acting_as(&user)).await;
+    let second = fetched(app.get(balance_path(&card)).acting_as(&user)).await;
+
+    tacom.assert_sent_count(2);
+    assert_eq!(first["cached"], json!(false));
+    assert_eq!(second["cached"], json!(true));
+    for field in ["balance", "fetched_at", "card_number", "last_used_at", "holder_name"] {
+        assert_eq!(second[field], first[field], "{field}");
+    }
+    app.assert_database_has(
+        "transport_card_balances",
+        json!({ "transport_card_id": card.id, "balance": "25.50", "holder_name": "Fulana de Tal" }),
+    )
+    .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn refreshing_always_asks_tacom(app: Application) -> laravel::Result<()> {
+    let user = operator().await?;
+    let card = create!(TransportCard::factory() {}).await?;
+    let tacom = tacom_answering(json!({ "saldo": 10 }));
+    app.travel_to(instant("2026-12-24T12:00:00Z"));
+
+    let first = fetched(app.get(balance_path(&card)).acting_as(&user)).await;
+    app.travel_to(instant("2026-12-24T12:05:00Z"));
+    let refreshed = fetched(app.put(balance_path(&card)).acting_as(&user)).await;
+    let cached = fetched(app.get(balance_path(&card)).acting_as(&user)).await;
+
+    tacom.assert_sent_count(4);
+    assert_eq!(refreshed["cached"], json!(false));
+    assert_ne!(refreshed["fetched_at"], first["fetched_at"]);
+    assert_eq!(cached["fetched_at"], refreshed["fetched_at"]);
+    app.assert_database_count("transport_card_balances", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_day_ends_at_midnight_in_brasilia(app: Application) -> laravel::Result<()> {
+    let user = operator().await?;
+    let card = create!(TransportCard::factory() {}).await?;
+    let _tacom = tacom_answering(json!({ "saldo": 10 }));
+
+    for (now, cached) in [
+        ("2026-12-24T12:00:00Z", false),
+        // 22:00 in Brasília, already the next day in UTC.
+        ("2026-12-25T01:00:00Z", true),
+        ("2026-12-25T02:59:59Z", true),
+        ("2026-12-25T03:00:00Z", false),
+    ] {
+        app.travel_to(instant(now));
+
+        app.get(balance_path(&card))
+            .acting_as(&user)
+            .await
+            .assert_ok()
+            .assert_json_path("cached", cached);
+    }
+
+    app.assert_database_count("transport_card_balances", 2).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_failure_saves_nothing_and_returns_no_old_balance(app: Application) -> laravel::Result<()> {
+    let user = operator().await?;
+    let card = create!(TransportCard::factory() {}).await?;
+    let _tacom = client::fake().with("*/auth2/login", 500).prevent_stray_requests();
+
+    app.get(balance_path(&card)).acting_as(&user).await.assert_status(502);
+    app.assert_database_count("transport_card_balances", 0).await;
+
+    let _tacom = tacom_answering(json!({ "saldo": 10 }));
+    let saved = fetched(app.get(balance_path(&card)).acting_as(&user)).await;
+
+    let _tacom = client::fake().with("*/auth2/login", 500).prevent_stray_requests();
+    app.put(balance_path(&card))
+        .acting_as(&user)
+        .await
+        .assert_status(502)
+        .assert_exact_json(json!({ "message": UNAVAILABLE }));
+
+    app.get(balance_path(&card))
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_json_path("fetched_at", saved["fetched_at"].clone());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn changing_how_tacom_knows_the_card_drops_the_balance_of_the_day(app: Application) -> laravel::Result<()> {
+    let user = operator().await?;
+    let tacom = tacom_answering(json!({ "saldo": 10 }));
+
+    for (field, value) in [
+        ("card_number", "0087654321"),
+        ("cpf", "00000000272"),
+        ("username", "outra.ficticia"),
+    ] {
+        let card = create!(TransportCard::factory() {}).await?;
+        app.get(balance_path(&card)).acting_as(&user).await.assert_ok();
+
+        app.put(format!("/transport-card/{}", card.id))
+            .acting_as(&user)
+            .form([(field, value)])
+            .await
+            .assert_redirect_to_route(transport_cards::index, ());
+
+        app.assert_database_missing("transport_card_balances", json!({ "transport_card_id": card.id }))
+            .await;
+        app.get(balance_path(&card))
+            .acting_as(&user)
+            .await
+            .assert_ok()
+            .assert_json_path("cached", false);
+    }
+
+    tacom.assert_sent_count(12);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn changing_anything_else_keeps_the_balance(app: Application) -> laravel::Result<()> {
+    let user = operator().await?;
+    let card = create!(TransportCard::factory() {}).await?;
+    let _tacom = tacom_answering(json!({ "saldo": 10 }));
+    app.get(balance_path(&card)).acting_as(&user).await.assert_ok();
+
+    app.put(format!("/transport-card/{}", card.id))
+        .acting_as(&user)
+        .form([
+            ("name", "Outro nome"),
+            ("description", "Outra descrição"),
+            ("password", "outra-senha-ficticia"),
+            ("card_number", card.card_number.as_str()),
+        ])
+        .await
+        .assert_redirect_to_route(transport_cards::index, ());
+
+    app.get(balance_path(&card))
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_json_path("cached", true);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_a_card_deletes_its_balances(app: Application) -> laravel::Result<()> {
+    let user = operator().await?;
+    let card = create!(TransportCard::factory() {}).await?;
+    let _tacom = tacom_answering(json!({ "saldo": 10 }));
+    app.get(balance_path(&card)).acting_as(&user).await.assert_ok();
+
+    app.delete(format!("/transport-card/{}", card.id))
+        .acting_as(&user)
+        .await
+        .assert_redirect_to_route(transport_cards::index, ());
+
+    app.assert_database_count("transport_card_balances", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn guests_cannot_see_balances(app: Application) -> laravel::Result<()> {
     let card = create!(TransportCard::factory() {}).await?;
     let tacom = client::fake().prevent_stray_requests();
@@ -382,6 +579,10 @@ async fn guests_cannot_see_balances(app: Application) -> laravel::Result<()> {
         .await
         .assert_unauthorized()
         .assert_json_path_where("message", |message: String| !message.is_empty());
+    app.put(balance_path(&card))
+        .header("accept", "application/json")
+        .await
+        .assert_unauthorized();
     app.get("/transport-card")
         .await
         .assert_redirect_to_route(sessions::create, ());

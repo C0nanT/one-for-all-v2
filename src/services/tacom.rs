@@ -125,8 +125,14 @@ impl Tacom {
             .token(token);
 
         send(request, card.id, Step::Lookup, |body| {
+            let balance = text(&body["saldo"])?.parse::<Decimal>().ok()?.round(2);
+            // The most the stored balance can hold.
+            if balance.abs() >= Decimal::from(100_000_000) {
+                return None;
+            }
+
             Some(TacomBalance {
-                balance: text(&body["saldo"])?.parse::<Decimal>().ok()?.round(2),
+                balance,
                 card_number: text(&body["codExternoCartao"]).unwrap_or_else(|| card.card_number.clone()),
                 last_used_at: text(&body["dataUsoCartao"]),
                 holder_name: text(&body["dependenteTitular"]["dependente"]["nome"]),
