@@ -1,6 +1,6 @@
 use laravel::prelude::*;
 
-use crate::http::handlers::{accounts_payable, payable_account_notes, payable_account_payments};
+use crate::modules::accounts_payable::handlers::{accounts_payable, payable_account_notes, payable_account_payments};
 
 pub fn routes(route: &mut Router) {
     route.get("/accounts-payable", accounts_payable::index);

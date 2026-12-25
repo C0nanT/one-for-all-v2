@@ -1,6 +1,6 @@
 use laravel::validation::{Field, Rule, RuleError, ValidationRule};
 
-use crate::support::period;
+use crate::modules::accounts_payable::period;
 
 /// Money is an exact decimal, stored as `decimal(15,2)` and sent to the screens as text. This is an
 /// amount the screens' 14-digit money field can hold: from zero up, with at most two places.

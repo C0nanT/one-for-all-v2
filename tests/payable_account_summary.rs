@@ -1,4 +1,4 @@
-use app::models::{PayableAccount, PayableAccountPayment};
+use app::modules::accounts_payable::models::{PayableAccount, PayableAccountPayment};
 use app::shared::User;
 use laravel::model::create;
 use laravel::numeric::Decimal;
