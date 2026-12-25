@@ -1,6 +1,6 @@
 # One-for-All v2
 
-Controle de contas a pagar e de cartões de transporte para um só operador. É um monolito em [Laravel for Rust](https://laravel.com/rust/docs), com telas em Inertia, React, TypeScript e Tailwind, e PostgreSQL.
+Vários projetos em um só lugar. Monolito em [Laravel for Rust](https://laravel.com/rust/docs), com Inertia, React, TypeScript, Tailwind e PostgreSQL.
 
 ## Ambiente local
 
