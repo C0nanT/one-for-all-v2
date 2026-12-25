@@ -89,7 +89,8 @@ async fn a_note_is_created_for_the_chosen_author_without_changing_the_totals(app
     let other = create!(User::factory() { name: "Other" }).await?;
     let water = account("Water").await?;
 
-    app.post(NOTES)
+    let created = app
+        .post(NOTES)
         .acting_as(&user)
         .from(PAGE)
         .form([
@@ -99,12 +100,12 @@ async fn a_note_is_created_for_the_chosen_author_without_changing_the_totals(app
             ("amount", "12.5".to_owned()),
             ("date", "2026-02-10".to_owned()),
         ])
-        .await
-        .assert_redirect_to(PAGE)
-        .assert_redirect_back_without_errors();
+        .await;
+    created.assert_redirect_to(PAGE).assert_redirect_back_without_errors();
 
     app.get(PAGE)
         .acting_as(&user)
+        .with_cookies_from(&created)
         .await
         .assert_inertia()
         .flash("success", "Note created.")
@@ -214,16 +215,17 @@ async fn editing_changes_only_the_fields_sent(app: Application) -> laravel::Resu
     let water = account("Water").await?;
     let existing = note(&water, &user, "Before", date(2026, 2, 10)).await?;
 
-    app.put(url(&existing))
+    let saved = app
+        .put(url(&existing))
         .acting_as(&user)
         .from(PAGE)
         .form([("text", "After")])
-        .await
-        .assert_redirect_to(PAGE)
-        .assert_redirect_back_without_errors();
+        .await;
+    saved.assert_redirect_to(PAGE).assert_redirect_back_without_errors();
 
     app.get(PAGE)
         .acting_as(&user)
+        .with_cookies_from(&saved)
         .await
         .assert_inertia()
         .flash("success", "Note saved.")
@@ -273,14 +275,12 @@ async fn deleting_is_logical_and_a_deleted_note_is_not_found(app: Application) -
     let water = account("Water").await?;
     let existing = note(&water, &user, "Gone", date(2026, 2, 10)).await?;
 
-    app.delete(url(&existing))
-        .acting_as(&user)
-        .from(PAGE)
-        .await
-        .assert_redirect_to(PAGE);
+    let deleted = app.delete(url(&existing)).acting_as(&user).from(PAGE).await;
+    deleted.assert_redirect_to(PAGE);
 
     app.get(PAGE)
         .acting_as(&user)
+        .with_cookies_from(&deleted)
         .await
         .assert_inertia()
         .flash("success", "Note deleted.")
