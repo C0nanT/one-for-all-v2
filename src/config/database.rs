@@ -12,10 +12,5 @@ fn database(env: &Env) -> Database {
         )
         .apply_env(env);
 
-    // Only set while the v1 data is being imported...
-    if let Some(url) = env.get::<String>("V1_DATABASE_URL") {
-        database.add_connection("v1", ConnectionConfig::new(url).max_connections(1));
-    }
-
     database
 }
