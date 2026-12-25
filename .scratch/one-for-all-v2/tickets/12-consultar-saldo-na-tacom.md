@@ -13,15 +13,15 @@
 
 **Blocked by:** `11-cadastro-de-cartoes`
 
-Status: ready-for-agent
+Status: ready-for-human
 
-- [ ] A página abre sem esperar a Tacom, e os saldos são buscados em paralelo, um pedido por cartão
-- [ ] A Tacom falsa recebe usuário, senha original, número e CPF com zeros à esquerda, nas duas chamadas descritas na spec
-- [ ] Saldo em número ou em texto é aceito; número externo ausente usa o cadastrado; titular e último uso ausentes viram nulos
-- [ ] Login recusado, resposta sem token, sem saldo ou com saldo não numérico, falha de conexão e senha ilegível dão 502, com a mensagem genérica da spec
-- [ ] Tempo esgotado, com limite de 15 segundos por chamada, dá 504 com mensagem própria
-- [ ] Cartão inexistente dá 404; sem sessão, a consulta dá 401 em JSON
-- [ ] A URL base vem de `TACOM_BASE_URL`, com o padrão da spec
-- [ ] A falha registra id do cartão, etapa e status
-- [ ] Senha, token, CPF e número do cartão não aparecem em log, rastro ou mensagem de erro; a URL da consulta é ocultada
-- [ ] Com um cartão de senha ilegível, os outros continuam mostrando saldo
+- [x] A página abre sem esperar a Tacom, e os saldos são buscados em paralelo, um pedido por cartão
+- [x] A Tacom falsa recebe usuário, senha original, número e CPF com zeros à esquerda, nas duas chamadas descritas na spec
+- [x] Saldo em número ou em texto é aceito; número externo ausente usa o cadastrado; titular e último uso ausentes viram nulos
+- [x] Login recusado, resposta sem token, sem saldo ou com saldo não numérico, falha de conexão e senha ilegível dão 502, com a mensagem genérica da spec
+- [x] Tempo esgotado, com limite de 15 segundos por chamada, dá 504 com mensagem própria
+- [x] Cartão inexistente dá 404; sem sessão, a consulta dá 401 em JSON
+- [x] A URL base vem de `TACOM_BASE_URL`, com o padrão da spec
+- [x] A falha registra id do cartão, etapa e status
+- [x] Senha, token, CPF e número do cartão não aparecem em log, rastro ou mensagem de erro; a URL da consulta é ocultada
+- [x] Com um cartão de senha ilegível, os outros continuam mostrando saldo

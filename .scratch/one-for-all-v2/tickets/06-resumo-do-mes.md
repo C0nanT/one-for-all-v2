@@ -12,10 +12,10 @@
 
 **Blocked by:** `05-registrar-pagamento`
 
-Status: ready-for-agent
+Status: ready-for-human
 
-- [ ] O total soma todos os pagamentos do mês, exato nos centavos e sem misturar meses
-- [ ] A soma por pessoa vai do maior para o menor e ignora pagamentos sem pagador
-- [ ] A porcentagem é sobre a soma dos pagamentos com pagador
-- [ ] Mês sem pagamento mostra total zero e nenhuma pessoa, sem divisão por zero
-- [ ] O resumo muda junto com a lista ao trocar de mês e ao registrar pagamento
+- [x] O total soma todos os pagamentos do mês, exato nos centavos e sem misturar meses
+- [x] A soma por pessoa vai do maior para o menor e ignora pagamentos sem pagador
+- [x] A porcentagem é sobre a soma dos pagamentos com pagador
+- [x] Mês sem pagamento mostra total zero e nenhuma pessoa, sem divisão por zero
+- [x] O resumo muda junto com a lista ao trocar de mês e ao registrar pagamento

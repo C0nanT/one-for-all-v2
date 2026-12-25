@@ -14,12 +14,12 @@
 
 Status: ready-for-agent
 
-- [ ] Menu com Dashboard, Contas a pagar, Cartão de transporte, tema e sair, com a página atual destacada
-- [ ] As páginas `/`, `/accounts-payable` e `/transport-card` exigem login, com teste para cada uma
-- [ ] Barra lateral recolhível em tela pequena
-- [ ] Paleta clara e escura da v1; componentes escritos em React
-- [ ] Tema salvo no `localStorage`, chave `theme`; a primeira visita segue o sistema; não pisca ao carregar
-- [ ] Avisos de sucesso e erro usam o flash do Inertia e somem sozinhos
-- [ ] Ação que falha por sessão ou token CSRF vencido avisa que a sessão expirou
-- [ ] Botões de envio ficam desabilitados durante a ação
+- [x] Menu com Dashboard, Contas a pagar, Cartão de transporte, tema e sair, com a página atual destacada
+- [x] As páginas `/`, `/accounts-payable` e `/transport-card` exigem login, com teste para cada uma
+- [x] Barra lateral recolhível em tela pequena
+- [x] Paleta clara e escura da v1; componentes escritos em React
+- [x] Tema salvo no `localStorage`, chave `theme`; a primeira visita segue o sistema; não pisca ao carregar
+- [x] Avisos de sucesso e erro usam o flash do Inertia e somem sozinhos
+- [x] Ação que falha por sessão ou token CSRF vencido avisa que a sessão expirou
+- [x] Botões de envio ficam desabilitados durante a ação
 - [ ] Conferência manual: tema, celular, e sessão mantida ao reabrir o navegador
