@@ -44,35 +44,37 @@ Write idiomatic Rust guided by Laravel's emphasis on clarity and developer ergon
 - Use single blank lines like paragraphs to separate logical phases (setup, guards, main work, final return), keeping tightly related lines together and avoiding blank lines immediately inside blocks.
 - Use comments sparingly—almost never. Let clear names and small functions explain the code; never write comments that narrate what a block does. When a rare `//` implementation comment is genuinely warranted for a non-obvious *why* (such as an external API quirk or subtle invariant), prefer a concise single line ending with `...`.
 - Be disciplined about creating new folders and files—split a module when it holds distinct responsibilities, not when it crosses a line count, and remember Rust doesn't require one type per file:
-  - Keep a model, its model-specific enums, its authorization policy, and its factory together in the same model file (e.g., `src/models/post.rs`), ordered top-down as model, then policy, then factory.
+  - Keep a model, its model-specific enums, its authorization policy, and its factory together in the same model file (e.g., `models/post.rs`), ordered top-down as model, then policy, then factory.
   - Group related events by domain in a single file; if an app only has a handful of events or listeners, keeping them in one `events` or `listeners` file is completely fine. Split into domain files only when a file actually grows large.
-  - Stick to the skeleton's directory structure and organize neatly by domain; don't create unsolicited documentation files.
+  - Stick to the module structure below; don't create unsolicited documentation files.
 
 ### Where Things Live
 
+The application is organized by module (see "Modules" in `AGENTS.md`). Unless a location starts with `src/` or `lang/`, it is relative to the module that owns the thing, `src/modules/<module>/`; what two or more modules use goes in `src/shared/`.
+
 | Thing | Location |
 | --- | --- |
-| Routes & rate limiters | `src/routes/` (`web.rs`, `api.rs`, `channels.rs`), or `src/app.rs` for global rate limiters |
-| Resource handlers | `src/http/handlers/` |
-| Reusable HTTP middleware | `src/http/middleware/` |
-| Custom validation rules | Inline in the handler file if used once; `src/rules.rs` or `src/rules/` if reused |
-| Models, factories & policies | `src/models/` (keep each model's factory, enums, and policy in the model's file) |
-| Reusable domain actions | `src/actions/` (group by domain as it grows, e.g., `src/actions/billing/`) |
-| Queued jobs & job middleware | `src/jobs/` |
-| Workflows | `src/workflows/` |
-| AI agents & shared tools | `src/ai/agents/` and `src/ai/tools/` (or colocate single-agent tools with the agent) |
-| Mailables | `src/mail/` |
-| Notifications | `src/notifications.rs` (or `src/notifications/` if many) |
-| Events & listeners | `src/events/` and `src/listeners/` |
-| Feature flags | `src/features.rs` |
-| Console commands & schedule | `src/console/` (`src/console/mod.rs` for the schedule) |
+| Routes & rate limiters | `routes.rs`, joined in `src/routes/web.rs`; or `src/app.rs` for global rate limiters |
+| Resource handlers | `handlers/` |
+| Reusable HTTP middleware | `middleware/` |
+| Custom validation rules | Inline in the handler file if used once; `rules.rs` or `rules/` if reused |
+| Models, factories & policies | `models/` (keep each model's factory, enums, and policy in the model's file) |
+| Reusable domain actions | `actions/` (or a file named after the operation while there is only one) |
+| Queued jobs & job middleware | `jobs/` |
+| Workflows | `workflows/` |
+| AI agents & shared tools | `ai/agents/` and `ai/tools/` (or colocate single-agent tools with the agent) |
+| Mailables | `mail/` |
+| Notifications | `notifications.rs` (or `notifications/` if many) |
+| Events & listeners | `events/` and `listeners/` |
+| Feature flags | `features.rs` |
+| Console commands & schedule | `console/` (`console/mod.rs` for the schedule) |
 | Translations | `lang/`, one JSON file per language (e.g., `lang/es.json`); `laravel lang:publish es` adds Laravel's own messages |
-| Container services & API clients | `src/services/` |
-| Shared value objects, enums, custom errors & custom drivers | `src/support/` (organized by domain when needed, e.g., `src/support/billing/`) |
+| Container services & API clients | `services/` |
+| Shared value objects, enums, custom errors & custom drivers | `support/` |
 
 ## 3. Resource-Oriented, Lean Handlers
 
-Organize `src/http/handlers/` by resource, keeping each module focused on standard CRUD actions (whether routes are registered individually or in groups):
+Organize a module's `handlers/` by resource, keeping each file focused on standard CRUD actions (whether routes are registered individually or in groups):
 
 - `index` — list resources
 - `create` — show creation form
@@ -86,10 +88,10 @@ Organize `src/http/handlers/` by resource, keeping each module focused on standa
 
 When an operation doesn't fit those seven actions, introduce a new resource module instead of adding custom verbs like `publish`, `archive`, or `resend` to an existing handler module:
 
-- Publishing a post → `src/http/handlers/published_posts.rs` (`store`, `destroy`)
-- Archiving a project → `src/http/handlers/project_archives.rs` (`store`, `destroy`)
-- Resending an invitation → `src/http/handlers/invitation_resends.rs` (`store`)
-- Exporting an invoice → `src/http/handlers/invoice_exports.rs` (`store`, `show`)
+- Publishing a post → `handlers/published_posts.rs` (`store`, `destroy`)
+- Archiving a project → `handlers/project_archives.rs` (`store`, `destroy`)
+- Resending an invitation → `handlers/invitation_resends.rs` (`store`)
+- Exporting an invoice → `handlers/invoice_exports.rs` (`store`, `show`)
 
 This keeps every handler module small, predictable, and easy to navigate.
 
@@ -102,14 +104,15 @@ A handler should read like a short summary of the HTTP exchange:
 3. Perform the action—a model operation (`create!`, `update!`, `delete`), a focused domain function/service, or dispatching a job/event/mail.
 4. Return the response—`inertia::render(...)`, `redirect!(...)`, or JSON.
 
-Push reusable multi-step domain operations into single-purpose actions under `src/actions/` (grouped by domain as needed, e.g., `src/actions/billing/`), and push external API calls or slow side effects into jobs (`src/jobs/`) or services (`src/services/`) rather than growing handler bodies.
+Push reusable multi-step domain operations into single-purpose actions in the module's `actions/`, and push external API calls or slow side effects into jobs (`jobs/`) or services (`services/`) rather than growing handler bodies.
 
 ```rust
 use laravel::inertia::{self, Page, props};
 use laravel::model::create;
 use laravel::prelude::*;
 
-use crate::models::{Post, User};
+use crate::modules::blog::models::Post;
+use crate::shared::User;
 
 #[laravel::input(fills = Post)]
 #[validate(authenticated)]
@@ -142,14 +145,14 @@ pub async fn store(
 
 ### Action Functions
 
-When a multi-step domain operation is reused across handlers, jobs, or commands—or would make a handler noisy—extract a plain async function under `src/actions/` (or a domain submodule like `src/actions/billing/`). Write a direct function rather than wrapping it in an empty struct, and drop the repeated noun when grouping by domain so call sites read cleanly (e.g., `actions::posts::publish(post)` rather than `actions::posts::publish_post(post)`):
+When a multi-step domain operation is reused across handlers, jobs, or commands—or would make a handler noisy—extract a plain async function in the module's `actions/`. Write a direct function rather than wrapping it in an empty struct, and drop the repeated noun when grouping by domain so call sites read cleanly (e.g., `actions::posts::publish(post)` rather than `actions::posts::publish_post(post)`):
 
 ```rust
-// src/actions/posts.rs
+// src/modules/blog/actions/posts.rs
 use laravel::model::update;
 
-use crate::events::PostPublished;
-use crate::models::Post;
+use crate::modules::blog::events::PostPublished;
+use crate::modules::blog::models::Post;
 
 pub async fn publish(mut post: Post) -> laravel::Result<Post> {
     update!(post { published_at: laravel::now() }).await?;
@@ -163,12 +166,12 @@ pub async fn publish(mut post: Post) -> laravel::Result<Post> {
 Then call it cleanly from a handler, job, or command:
 
 ```rust
-// src/http/handlers/published_posts.rs
+// src/modules/blog/handlers/published_posts.rs
 use laravel::prelude::*;
 
-use crate::actions;
-use crate::http::handlers::posts;
-use crate::models::Post;
+use crate::modules::blog::actions;
+use crate::modules::blog::handlers::posts;
+use crate::modules::blog::models::Post;
 
 pub async fn store(post: Post) -> laravel::Result<Redirect> {
     let post = actions::posts::publish(post).await?;
@@ -184,7 +187,7 @@ Keep scheduled task callbacks thin: point the scheduler at a job or a plain asyn
 ## 5. Queries, Security & Framework Idioms
 
 - Eager load relationships when displaying lists, use relationship counts (`with_count`) instead of loading full relations just to count them, chunk large datasets, and always pair pagination with a deterministic `ORDER BY` (including a unique tie-breaker like `id` when needed).
-- Authentication is not authorization, and validation is not authorization—explicitly authorize protected actions via policies or gates (prefer `404` over `403` when cross-tenant isolation shouldn't reveal whether a record exists). Never interpolate untrusted input into raw SQL (always bind parameters and allow-list user-chosen sort columns), and read environment variables through `src/config/` rather than scattering env reads in handlers.
+- Authentication is not authorization, and validation is not authorization—explicitly authorize protected actions via policies or gates (prefer `404` over `403` when cross-tenant isolation shouldn't reveal whether a record exists). Never interpolate untrusted input into raw SQL (always bind parameters and allow-list user-chosen sort columns), and read environment variables through the module's `config.rs` (or `src/config/` for application-wide settings) rather than scattering env reads in handlers.
 - Put `Valid<T>` last because it consumes the request body. Use `ValidRequest<T>` when you also need `Request`.
 - Outside handler arguments, `let post: Post = request.bound().await?;` reads `{post}`. Name the parameter only when it differs, as in `let post: Post = request.model("other").await?;` for `{other}`.
 - Prefer `use laravel::prelude::*;` in handlers and routes; check `<docs>/prelude.md` for what's included.

@@ -2,9 +2,9 @@ use laravel::foundation::ApplicationBuilder;
 use laravel::http::middleware::TokenMismatch;
 use laravel::{Application, inertia, model};
 
-use crate::http::middleware::{HandleInertiaRequests, notify_expired_token, redirect_expired_token};
-use crate::models::User;
+use crate::modules::home::{notify_expired_token, redirect_expired_token};
 use crate::routes;
+use crate::shared::{HandleInertiaRequests, User};
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 

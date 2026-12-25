@@ -14,9 +14,9 @@ Consult `<docs>/inertia.md` (via `node .agents/skills/writing-laravel-rust-apps/
 - `resources/js/pages/Error.tsx` — Custom Inertia error page.
 - `resources/views/app.html` — Root HTML template.
 - `resources/css/app.css` — Tailwind CSS v4 entry point.
-- `src/http/middleware/handle_inertia_requests.rs` — Shared props and the error page; override the root view or asset version here.
+- `src/shared/handle_inertia_requests.rs` — Shared props and the error page; override the root view or asset version here.
 
-Put reusable components in `resources/js/components/`, layouts in `resources/js/layouts/`, and shared types in `resources/js/types/`. Keep types used by only one page in the page file.
+Put the components, helpers, and types of one module in `resources/js/modules/<module>/`. Put the ones used by several modules in `resources/js/shared/` (`components/`, `layouts/`, `lib/`). Keep types used by only one page in the page file.
 
 ## Backend-to-Frontend Conventions
 

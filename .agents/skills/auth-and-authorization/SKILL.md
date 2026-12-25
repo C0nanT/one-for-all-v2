@@ -19,13 +19,13 @@ Consult the installed framework docs (locate via `node .agents/skills/writing-la
 ## Authorization & Policies
 
 - Authentication is not authorization, and validation is not authorization—always check permissions explicitly on protected actions. Prefer `404` over `403` when cross-tenant isolation should not reveal whether a record exists.
-- Define policies by applying `#[policy]` to an `impl PostPolicy` block on a unit struct, kept right beside the model in `src/models/post.rs` (ordered top-down as model, then policy, then factory, and re-exported from `src/models/mod.rs`).
+- Define policies by applying `#[policy]` to an `impl PostPolicy` block on a unit struct, kept right beside the model in `src/modules/<module>/models/post.rs` (ordered top-down as model, then policy, then factory, and re-exported from that folder's `mod.rs`).
 - Every function inside a `#[policy]` block is treated as an ability—put private helper functions in a separate `impl PostPolicy` block without `#[policy]`.
 - Return `bool` for standard checks or `Access` (`Access::allow()` / `Access::deny("...")`) when you need a custom denial message.
 - Check abilities with `user.authorize(PostPolicy::update, &post).await?` or put `#[validate(authorize(PostPolicy::update, route))]` on the form to authorize the bound `{post}`.
 
 ```rust
-// src/models/post.rs (alongside Post and PostFactory)
+// src/modules/blog/models/post.rs (alongside Post and PostFactory)
 use laravel::auth::policy;
 
 pub struct PostPolicy;

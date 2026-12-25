@@ -30,10 +30,11 @@ Put feature tests in `tests/` organized by resource (e.g., `tests/posts.rs`, `te
 Each test gets an isolated `Application` and (with `refresh_database()` in `src/testing.rs`) an isolated database that rolls back automatically.
 
 ```rust
-use app::http::handlers::posts;
-use app::jobs::ProcessPost;
-use app::mail::PostPublished;
-use app::models::{Post, User};
+use app::modules::blog::handlers::posts;
+use app::modules::blog::jobs::ProcessPost;
+use app::modules::blog::mail::PostPublished;
+use app::modules::blog::models::Post;
+use app::shared::User;
 use laravel::{mail, queue};
 use laravel::testing::prelude::*;
 
@@ -119,8 +120,8 @@ Cargo discovers `tests/jobs/main.rs` as the `jobs` test target without any chang
 Invoke a single job attempt directly with `app.job(...)` and assert its outcome and side effects:
 
 ```rust
-use app::jobs::ProcessPost;
-use app::models::Post;
+use app::modules::blog::jobs::ProcessPost;
+use app::modules::blog::models::Post;
 use laravel::mail;
 use laravel::testing::prelude::*;
 

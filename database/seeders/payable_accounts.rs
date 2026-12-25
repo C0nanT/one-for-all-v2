@@ -1,7 +1,7 @@
 use laravel::db::seeder;
 use laravel::model::create;
 
-use crate::models::PayableAccount;
+use crate::modules::accounts_payable::models::PayableAccount;
 
 const NAMES: [&str; 13] = [
     "Aluguel",

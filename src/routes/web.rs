@@ -1,22 +1,16 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{dashboard, sessions};
-use crate::http::middleware::notify_expired_session;
-use crate::routes::{accounts_payable, transport_cards};
+use crate::modules::{accounts_payable, home, transport_card};
 
 pub fn routes(route: &mut Router) {
-    route.middleware(RedirectIfAuthenticated).group(|route| {
-        route.get("/login", sessions::create);
-        route.post("/login", sessions::store);
-    });
+    route.middleware(RedirectIfAuthenticated).group(home::guest_routes);
 
-    route.middleware(notify_expired_session).group(|route| {
+    route.middleware(home::notify_expired_session).group(|route| {
         route.middleware(Authenticate).group(|route| {
-            route.get("/", dashboard::show);
-            route.post("/logout", sessions::destroy);
+            home::routes(route);
             accounts_payable::routes(route);
-            transport_cards::routes(route);
+            transport_card::routes(route);
         });
     });
 

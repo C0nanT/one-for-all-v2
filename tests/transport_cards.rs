@@ -1,5 +1,7 @@
-use app::http::handlers::{sessions, transport_cards};
-use app::models::{TransportCard, User};
+use app::modules::home::handlers::sessions;
+use app::modules::transport_card::handlers::transport_cards;
+use app::modules::transport_card::models::TransportCard;
+use app::shared::User;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::{crypt, db};

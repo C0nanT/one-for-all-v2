@@ -1,0 +1,41 @@
+use laravel::auth::Auth;
+use laravel::hash::Password;
+use laravel::head::{self, Head};
+use laravel::inertia::{self, Inertia, Page};
+use laravel::prelude::*;
+use laravel::rate_limit::Limit;
+
+use crate::modules::home::handlers::dashboard;
+use crate::shared::User;
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct Login {
+    #[validate(required, email)]
+    email: String,
+    #[validate(required)]
+    password: Password,
+}
+
+#[laravel::auth::page(login)]
+pub async fn create() -> Page {
+    head::merge(Head::new().title("Log in"));
+
+    inertia::render("Login", ())
+}
+
+pub async fn store(auth: Auth<User>, Valid(login): Valid<Login>) -> laravel::Result<Redirect> {
+    auth.attempt(&login.email, &login.password)
+        .throttle(Limit::per_minute(5))
+        .await?;
+
+    Ok(Redirect::intended(dashboard::show, ()))
+}
+
+pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {
+    auth.logout_current_device().await?;
+
+    inertia.clear_history();
+
+    Ok(redirect!(create))
+}

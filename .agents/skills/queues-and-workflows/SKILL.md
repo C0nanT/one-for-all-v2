@@ -9,25 +9,27 @@ Consult the installed framework docs (locate via `node .agents/skills/writing-la
 
 ## Choosing the Right Primitive
 
-- Use a queued job (`src/jobs/`) for work that should run off the request thread with retries and durability (sending webhooks, processing uploads, generating exports).
-- Use a workflow (`src/workflows/`) for long-running multi-step processes that span hours or days, sleep between steps, or pause waiting for external callbacks/webhooks.
-- Use events (`src/events/`) and `#[listener]` functions (`src/listeners/`) to decouple side effects from a primary action (e.g., `OrderPlaced` triggering receipt email and audit logging).
+The folders below live inside the module that owns the work, `src/modules/<module>/`.
+
+- Use a queued job (`jobs/`) for work that should run off the request thread with retries and durability (sending webhooks, processing uploads, generating exports).
+- Use a workflow (`workflows/`) for long-running multi-step processes that span hours or days, sleep between steps, or pause waiting for external callbacks/webhooks.
+- Use events (`events/`) and `#[listener]` functions (`listeners/`) to decouple side effects from a primary action (e.g., `OrderPlaced` triggering receipt email and audit logging).
 - Use `laravel::task` (`tasks.md`) for lightweight in-process concurrency that does not need crash durability or retries.
 
 ## Critical Footguns & Conventions
 
-- Laravel discovers `#[job]`, `#[workflow]`, `#[listener]`, `#[command]`, and `#[schedule::tasks]` automatically across your crate, **only** in modules that Rust compiles. Always declare new modules in `src/lib.rs` and submodules in `mod.rs`—if you forget a `mod` line, Rust skips the file without a warning and nothing in it runs.
+- Laravel discovers `#[job]`, `#[workflow]`, `#[listener]`, `#[command]`, and `#[schedule::tasks]` automatically across your crate, **only** in modules that Rust compiles. Always declare new files and folders in the parent `mod.rs`—if you forget a `mod` line, Rust skips the file without a warning and nothing in it runs.
 - Store owned values or IDs (never borrowed references) in job, workflow, and event structs. Derive `Queueable` on jobs and workflows, and `Event` on events.
 - For database-backed queues, run the starter's existing `create_jobs_table` migration. For database-backed workflows, add a migration with `laravel::workflow::tables!()`.
 - In workflows, keep `handle` deterministic across replays: wrap every side effect or non-deterministic read inside `run.step("name", ...)` and suspend with `run.sleep(...)` or waits—never block a worker thread with `tokio::time::sleep`.
-- Keep scheduled callbacks in `src/console/mod.rs` thin: dispatch a job or call an action function so the underlying logic can be tested directly without running `schedule:run`.
+- Keep scheduled callbacks in `console/mod.rs` thin: dispatch a job or call an action function so the underlying logic can be tested directly without running `schedule:run`.
 - Remember that tests route all jobs to the `sync` connection by default unless faked with `let queue = queue::fake();`.
 
 ```rust
-// src/jobs/process_podcast.rs
+// src/modules/podcasts/jobs/process_podcast.rs
 use laravel::queue::{Queueable, job};
 
-use crate::models::Podcast;
+use crate::modules::podcasts::models::Podcast;
 
 #[derive(Queueable)]
 pub struct ProcessPodcast {

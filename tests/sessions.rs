@@ -1,5 +1,5 @@
-use app::http::handlers::{dashboard, sessions};
-use app::models::User;
+use app::modules::home::handlers::{dashboard, sessions};
+use app::shared::User;
 use laravel::db;
 use laravel::model::create;
 use laravel::testing::prelude::*;

@@ -4,18 +4,45 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 
 ## Project Layout
 
+The code is organized by project: each one is a module that owns its routes, handlers, models, rules, configuration, and integrations.
+
+- `src/modules/<name>/` — One module. `mod.rs` is its root: the public interface.
+- `src/shared/` — Shared area: the user model, today's date in Brasília, and the Inertia middleware.
+- `src/routes/web.rs` — Root route file: applies the login protection and joins the routes each module declares.
 - `src/app.rs` — Application configuration (`Application::configure()`), migrations, auth, routing, and middleware.
-- `src/routes/` — Route definitions (`web.rs`).
-- `src/http/handlers/` — Request handlers organized by resource.
-- `src/http/middleware/` — Application middleware (including `HandleInertiaRequests`).
-- `src/models/` — Database models and factories.
-- `src/config/` — Application configuration structs.
+- `src/config/` — Application-wide configuration structs (database, session).
 - `src/testing.rs` — Application used by the tests, with its environment overrides.
-- `database/migrations/` — Database migrations.
+- `database/migrations/` — The single migration history of all modules.
 - `database/seeders/` — Database seeders.
 - `resources/js/pages/` — Inertia React page components.
-- `resources/js/layouts/` & `resources/js/components/` — Authenticated layout and shared UI (`Button`, `Field`, `Dialog`, `ConfirmDialog`); notices come from `inertia::flash("success" | "error", ..)` or `toast()` in `resources/js/lib/toast.ts`.
+- `resources/js/modules/<name>/` — Components, helpers, and types of one module, named like the Rust module in kebab case (`transport_card` → `transport-card`).
+- `resources/js/shared/` — Shared UI: `layouts/`, `components/` (`Button`, `Field`, `Dialog`, `ConfirmDialog`), and `lib/`. Notices come from `inertia::flash("success" | "error", ..)` or `toast()` in `resources/js/shared/lib/toast.ts`.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
+
+## Modules
+
+`tests/module_boundaries.rs` enforces the dependency rules in Rust and in the frontend, for new modules too. Run it alone with `cargo test --test module_boundaries`; it needs no database.
+
+- A module depends only on itself, the shared area, and the framework. The shared area never depends on a module.
+- `home` is the one exception, because of the dashboard: it may also use what another module exposes at its root (`accounts_payable::default_month_standing()`), importing it by name.
+- `src/app.rs`, `src/routes/`, `src/modules/mod.rs`, and the seeders connect the modules, so they may refer to any of them. Modules and the shared area never refer back to them.
+- A page follows the rules of the module whose Rust code renders it, by the name in `inertia::render("PageName", ..)`; write that name as a literal. A page that no module renders, such as `Error`, is generic and may use only the shared area.
+- Keep items private unless the module's root or the tests need them.
+
+Code belongs in the shared area only when two or more modules use it, or the whole application does: application-wide wiring (the Inertia middleware, the layout, the notices) and generic interface pieces. Otherwise it stays in the module that uses it.
+
+The boundary test cannot see the database, so check these in review:
+
+- A module's tables have no foreign keys to another module's tables. Foreign keys to `users` are allowed.
+- A module queries only its own tables and `users`, raw SQL included.
+
+To add a module:
+
+1. Create `src/modules/<name>/` with `mod.rs`, `routes.rs`, and what it needs of `handlers/`, `models/`, and the rest, and declare it in `src/modules/mod.rs`.
+2. Join its routes in `src/routes/web.rs`, inside the login protection.
+3. Add its pages to `resources/js/pages/`, and their components and types to `resources/js/modules/<name>/`.
+4. Add its address to the menu, the explicit list in `resources/js/shared/layouts/AppLayout.tsx`.
+5. Add its migrations to `database/migrations/` and its feature tests to `tests/`.
 
 ## Commands
 
@@ -30,8 +57,8 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 ## Conventions
 
 - Check the installed framework docs first. Never guess Laravel for Rust APIs from Laravel PHP or other Rust frameworks—use the `writing-laravel-rust-apps` skill to locate and read the exact Markdown docs for the installed `laravel-rust` version.
-- Check sibling files before adding new code and match the application's existing patterns. Be disciplined about creating new folders—organize cleanly by domain, keep a model's factory and policy in the same file as the model, and group small sets of events or listeners together rather than splitting every type into its own file.
-- Keep handlers lean and resource-oriented, using standard CRUD actions (`index`, `show`, `create`, `store`, `edit`, `update`, `destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler module rather than adding custom verb functions to an existing resource.
+- Check sibling files before adding new code and match the application's existing patterns. Be disciplined about creating new folders—put new code in the module it belongs to, keep a model's factory and policy in the same file as the model, and group small sets of events or listeners together rather than splitting every type into its own file.
+- Keep handlers lean and resource-oriented, using standard CRUD actions (`index`, `show`, `create`, `store`, `edit`, `update`, `destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler file rather than adding custom verb functions to an existing resource.
 - Write expressive, direct, idiomatic Rust. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
 - Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`app.get`, `app.post`, etc.) with subsystem fakes (`queue::fake`, `mail::fake`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
 
