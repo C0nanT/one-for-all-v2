@@ -4,11 +4,14 @@ import { useEffect, useState } from 'react';
 import Button from '@/components/Button';
 import Dialog from '@/components/Dialog';
 import Field from '@/components/Field';
+import PaymentForm, { type Payment, type UserOption } from '@/components/PaymentForm';
+import { formatMoney } from '@/lib/money';
 
 interface Account {
     id: number;
     name: string;
-    status: 'unpaid';
+    status: 'unpaid' | 'paid' | 'paid_zero';
+    payment: Payment | null;
 }
 
 interface Props {
@@ -16,14 +19,17 @@ interface Props {
     period: string;
     min_period: string;
     accounts: Account[];
+    users: UserOption[];
 }
 
-const statusLabels = { unpaid: 'Unpaid' };
+const statusLabels = { unpaid: 'Unpaid', paid: 'Paid', paid_zero: 'No charge' };
 
 const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 const monthLink =
     'rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground';
+
+const shortMonth = (period: string) => period.split('-').reverse().join('/');
 
 const hrefFor = (period: string) => `/accounts-payable?period=${period}`;
 
@@ -33,8 +39,9 @@ function shift(period: string, months: number) {
     return new Date(Date.UTC(year, month - 1 + months)).toISOString().slice(0, 7);
 }
 
-export default function AccountsPayable({ period, min_period, accounts }: Props) {
+export default function AccountsPayable({ period, min_period, accounts, users }: Props) {
     const [creating, setCreating] = useState(false);
+    const [paying, setPaying] = useState<Account>();
     const { url } = usePage();
 
     // The address names the month even when the page was opened without one, so a reload keeps it.
@@ -78,19 +85,54 @@ export default function AccountsPayable({ period, min_period, accounts }: Props)
                             <tr>
                                 <th className="p-3 font-medium">Account</th>
                                 <th className="p-3 font-medium">Status</th>
+                                <th className="p-3 font-medium">Amount</th>
+                                <th className="p-3 font-medium">Payer</th>
+                                <th className="p-3 font-medium">Period</th>
+                                <th className="p-3 text-right font-medium">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             {accounts.map((account) => (
                                 <tr key={account.id} className="border-t">
                                     <td className="p-3 break-words">{account.name}</td>
-                                    <td className="p-3">{statusLabels[account.status]}</td>
+                                    <td className="p-3 whitespace-nowrap">{statusLabels[account.status]}</td>
+                                    <td className="p-3 whitespace-nowrap">
+                                        {account.payment ? formatMoney(account.payment.amount) : '—'}
+                                    </td>
+                                    <td className="p-3">{account.payment?.payer?.name ?? '—'}</td>
+                                    <td className="p-3">
+                                        {account.payment ? shortMonth(account.payment.period) : '—'}
+                                    </td>
+                                    <td className="p-3">
+                                        <div className="flex justify-end gap-2">
+                                            {!account.payment && (
+                                                <Button
+                                                    aria-label={`Pay ${account.name}`}
+                                                    onClick={() => setPaying(account)}
+                                                >
+                                                    Pay
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </td>
                                 </tr>
                             ))}
                         </tbody>
                     </table>
                 </div>
             )}
+
+            <Dialog open={paying !== undefined} title={`Pay ${paying?.name}`} onClose={() => setPaying(undefined)}>
+                {paying && (
+                    <PaymentForm
+                        action={`/accounts-payable/${paying.id}/payments`}
+                        method="post"
+                        users={users}
+                        period={period}
+                        onClose={() => setPaying(undefined)}
+                    />
+                )}
+            </Dialog>
 
             <Dialog open={creating} title="New account" onClose={() => setCreating(false)}>
                 <Form
