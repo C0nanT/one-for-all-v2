@@ -1,7 +1,8 @@
 use laravel::foundation::ApplicationBuilder;
+use laravel::http::middleware::TokenMismatch;
 use laravel::{Application, inertia, model};
 
-use crate::http::middleware::HandleInertiaRequests;
+use crate::http::middleware::{HandleInertiaRequests, notify_expired_token, redirect_expired_token};
 use crate::models::User;
 use crate::routes;
 
@@ -20,7 +21,11 @@ pub fn configure() -> ApplicationBuilder {
         .with_middleware(|middleware, _| {
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests));
+                web.append(notify_expired_token);
             });
+        })
+        .with_errors(|errors, _| {
+            errors.render(|_: &TokenMismatch, request, _| redirect_expired_token(request));
         })
 }
 
