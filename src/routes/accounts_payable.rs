@@ -1,6 +1,6 @@
 use laravel::prelude::*;
 
-use crate::http::handlers::{accounts_payable, payable_account_payments};
+use crate::http::handlers::{accounts_payable, payable_account_notes, payable_account_payments};
 
 pub fn routes(route: &mut Router) {
     route.get("/accounts-payable", accounts_payable::index);
@@ -23,4 +23,13 @@ pub fn routes(route: &mut Router) {
             payable_account_payments::destroy,
         )
         .scope_bindings();
+    route.post("/payable-account-notes", payable_account_notes::store);
+    route.put(
+        "/payable-account-notes/{payable_account_note}",
+        payable_account_notes::update,
+    );
+    route.delete(
+        "/payable-account-notes/{payable_account_note}",
+        payable_account_notes::destroy,
+    );
 }
