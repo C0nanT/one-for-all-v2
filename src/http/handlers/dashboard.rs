@@ -2,8 +2,8 @@ use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
 use serde::Serialize;
 
-use crate::models::{PayableAccount, PayableAccountPayment};
-use crate::support::period;
+use crate::modules::accounts_payable::models::{PayableAccount, PayableAccountPayment};
+use crate::modules::accounts_payable::period;
 
 /// How the accounts stand in one month.
 #[derive(Serialize)]
