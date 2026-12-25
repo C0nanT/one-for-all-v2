@@ -12,7 +12,7 @@
 
 **Blocked by:** `01-remove-v1-import`
 
-Status: ready-for-agent
+Status: dismissed by the operator on 2026-12-25: the v1 backup is no longer needed, so its key does not have to be kept
 
 - [ ] The v1 `APP_KEY` is stored outside the project, and the stored copy was checked before anything was removed
 - [ ] `APP_KEY_V1` and `V1_DATABASE_URL` are gone from the real environment
