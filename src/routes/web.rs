@@ -2,6 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{dashboard, sessions};
+use crate::routes::{accounts_payable, transport_cards};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -12,6 +13,8 @@ pub fn routes(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
         route.get("/", dashboard::show);
         route.post("/logout", sessions::destroy);
+        accounts_payable::routes(route);
+        transport_cards::routes(route);
     });
 
     route.fallback(async || laravel::abort(404));

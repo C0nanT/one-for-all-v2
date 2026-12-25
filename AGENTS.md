@@ -14,6 +14,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `database/migrations/` — Database migrations.
 - `database/seeders/` — Database seeders.
 - `resources/js/pages/` — Inertia React page components.
+- `resources/js/layouts/` & `resources/js/components/` — Authenticated layout and shared UI (`Button`, `Field`, `Dialog`, `ConfirmDialog`); notices come from `inertia::flash("success" | "error", ..)` or `toast()` in `resources/js/lib/toast.ts`.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 
 ## Commands
