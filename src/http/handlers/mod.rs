@@ -1,4 +1,5 @@
 pub mod accounts_payable;
 pub mod dashboard;
+pub mod payable_account_payments;
 pub mod sessions;
 pub mod transport_cards;
