@@ -6,6 +6,7 @@ use laravel::prelude::*;
 use laravel::time::civil::Date;
 use laravel::validation::{Field, RuleError, ValidatesRequest, ValidationRule, invalid};
 
+use crate::modules::accounts_payable::handlers::authorize_active_account;
 use crate::modules::accounts_payable::models::{PayableAccount, PayableAccountPayment};
 use crate::modules::accounts_payable::period;
 use crate::modules::accounts_payable::rules::{Money, ValidPeriod};
@@ -22,12 +23,8 @@ pub struct PaymentInput {
 }
 
 impl ValidatesRequest for PaymentInput {
-    /// Runs before validation, so a deleted account is a 404 whatever was sent.
     async fn authorize(request: &Request) -> laravel::Result<bool> {
-        let account: PayableAccount = request.model("payable_account").await?;
-        account.abort_if_deleted()?;
-
-        Ok(true)
+        authorize_active_account(request).await
     }
 }
 

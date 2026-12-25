@@ -37,7 +37,7 @@ pub async fn show() -> laravel::Result<Page> {
         .get()
         .await?;
     let active_accounts = PayableAccount::query()
-        .filter(PayableAccount::deleted_at.is_null())
+        .filter(PayableAccount::is_active())
         .count()
         .await?;
 

@@ -9,8 +9,10 @@ use laravel::validation::ValidatesRequest;
 use serde::Serialize;
 use std::collections::HashMap;
 
+use crate::modules::accounts_payable::handlers::authorize_active_account;
 use crate::modules::accounts_payable::models::{PayableAccount, PayableAccountNote, PayableAccountPayment};
 use crate::modules::accounts_payable::period;
+use crate::modules::accounts_payable::summary::Summary;
 use crate::shared;
 
 #[laravel::query]
@@ -85,7 +87,7 @@ async fn notes_of(period: Date) -> laravel::Result<Vec<NoteRow>> {
     let notes = PayableAccountNote::query()
         .with(PayableAccountNote::payable_account)
         .with(PayableAccountNote::user)
-        .filter(PayableAccountNote::deleted_at.is_null())
+        .filter(PayableAccountNote::is_active())
         .filter(PayableAccountNote::date.ge(period))
         .filter(PayableAccountNote::date.le(period.last_of_month()))
         .order_by(PayableAccountNote::date.desc())
@@ -121,68 +123,6 @@ impl PaymentRow {
     }
 }
 
-/// What the month cost and who paid it.
-#[derive(Serialize)]
-struct Summary {
-    total: Decimal,
-    payers: Vec<PayerShare>,
-}
-
-#[derive(Serialize)]
-struct PayerShare {
-    id: u64,
-    name: String,
-    amount: Decimal,
-    /// Of what was paid by someone, with one decimal place.
-    percentage: Decimal,
-}
-
-impl Summary {
-    fn new<'a>(payments: impl IntoIterator<Item = &'a PayableAccountPayment>) -> Self {
-        let mut total = Decimal::from(0);
-        let mut by_payer: HashMap<u64, (&str, Decimal)> = HashMap::new();
-
-        for payment in payments {
-            total = &total + &payment.amount;
-
-            if let Some(payer) = payment.payer.as_ref() {
-                let (_, amount) = by_payer.entry(payer.id).or_insert((&payer.name, Decimal::from(0)));
-                *amount = &*amount + &payment.amount;
-            }
-        }
-
-        let paid_by_someone: Decimal = by_payer.values().map(|(_, amount)| amount).sum();
-        let percentage = |amount: &Decimal| {
-            if paid_by_someone.is_zero() {
-                Decimal::from(0)
-            } else {
-                &(amount * &Decimal::from(100)) / &paid_by_someone
-            }
-        };
-
-        let mut payers: Vec<PayerShare> = by_payer
-            .into_iter()
-            .map(|(id, (name, amount))| PayerShare {
-                id,
-                name: name.to_owned(),
-                percentage: percentage(&amount).round(1).with_scale(1),
-                amount: amount.with_scale(2),
-            })
-            .collect();
-        payers.sort_by(|a, b| {
-            b.amount
-                .cmp(&a.amount)
-                .then_with(|| a.name.cmp(&b.name))
-                .then(a.id.cmp(&b.id))
-        });
-
-        Self {
-            total: total.with_scale(2),
-            payers,
-        }
-    }
-}
-
 #[laravel::input(fills = PayableAccount)]
 #[validate(authenticated)]
 pub struct NewAccount {
@@ -197,12 +137,8 @@ pub struct AccountName {
 }
 
 impl ValidatesRequest for AccountName {
-    /// Runs before validation, so a deleted account is a 404 whatever was sent.
     async fn authorize(request: &Request) -> laravel::Result<bool> {
-        let account: PayableAccount = request.model("payable_account").await?;
-        account.abort_if_deleted()?;
-
-        Ok(true)
+        authorize_active_account(request).await
     }
 }
 
@@ -223,7 +159,7 @@ pub async fn index(Query(query): Query<PeriodQuery>) -> laravel::Result<Page> {
     let summary = Summary::new(payments.values());
 
     let mut accounts: Vec<AccountRow> = PayableAccount::query()
-        .filter(PayableAccount::deleted_at.is_null())
+        .filter(PayableAccount::is_active())
         .order_by(PayableAccount::name)
         .order_by(PayableAccount::id)
         .get()

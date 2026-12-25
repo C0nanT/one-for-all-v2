@@ -12,7 +12,7 @@ use crate::shared::User;
 #[laravel::input(fills = PayableAccountNote)]
 #[validate(authenticated)]
 pub struct NewNote {
-    #[validate(required, exists(PayableAccount::id, filter = PayableAccount::deleted_at.is_null()))]
+    #[validate(required, exists(PayableAccount::id, filter = PayableAccount::is_active()))]
     payable_account_id: u64,
     #[validate(required, exists(User::id))]
     user_id: u64,
@@ -51,7 +51,7 @@ impl ValidatesRequest for NoteChanges {
     /// A note may stay on its account after that is deleted, but not move to a deleted one.
     async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
         let note: PayableAccountNote = request.model("payable_account_note").await?;
-        let allowed = PayableAccount::deleted_at.is_null() | PayableAccount::id.eq(note.payable_account_id);
+        let allowed = PayableAccount::is_active() | PayableAccount::id.eq(note.payable_account_id);
 
         Ok(rules.field("payable_account_id", [Rule::exists(PayableAccount::id).filter(allowed)]))
     }

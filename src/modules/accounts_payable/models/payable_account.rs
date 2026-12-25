@@ -1,3 +1,4 @@
+use laravel::db;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
@@ -12,6 +13,10 @@ pub struct PayableAccount {
 }
 
 impl PayableAccount {
+    pub(crate) fn is_active() -> db::Condition {
+        Self::deleted_at.is_null()
+    }
+
     /// A deleted account answers 404 to any operation on it.
     pub fn abort_if_deleted(&self) -> laravel::Result<()> {
         laravel::abort_if(self.deleted_at.is_some(), 404)

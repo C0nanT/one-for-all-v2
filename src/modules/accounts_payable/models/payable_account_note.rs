@@ -1,3 +1,4 @@
+use laravel::db;
 use laravel::model::{BelongsTo, model};
 use laravel::numeric::Decimal;
 use laravel::time::Timestamp;
@@ -27,6 +28,10 @@ pub struct PayableAccountNote {
 }
 
 impl PayableAccountNote {
+    pub(crate) fn is_active() -> db::Condition {
+        Self::deleted_at.is_null()
+    }
+
     /// A deleted note answers 404 to any operation on it.
     pub fn abort_if_deleted(&self) -> laravel::Result<()> {
         laravel::abort_if(self.deleted_at.is_some(), 404)
