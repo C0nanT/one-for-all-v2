@@ -6,7 +6,7 @@ use laravel::prelude::*;
 use laravel::rate_limit::Limit;
 
 use crate::http::handlers::dashboard;
-use crate::models::User;
+use crate::shared::User;
 
 #[laravel::input]
 #[validate(anyone)]

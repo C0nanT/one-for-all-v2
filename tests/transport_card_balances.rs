@@ -2,9 +2,11 @@ use std::io;
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
 
-use app::http::handlers::{sessions, transport_cards};
-use app::models::{TransportCard, User};
-use app::services::tacom::TacomError;
+use app::http::handlers::sessions;
+use app::modules::transport_card::TacomError;
+use app::modules::transport_card::handlers::transport_cards;
+use app::modules::transport_card::models::TransportCard;
+use app::shared::User;
 use laravel::http::client::{self, FakeHandler, HttpFake};
 use laravel::model::create;
 use laravel::testing::TestResponse;

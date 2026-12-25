@@ -3,7 +3,8 @@ use laravel::numeric::Decimal;
 use laravel::time::Timestamp;
 use laravel::time::civil::{Date, date};
 
-use super::{PayableAccount, User};
+use super::PayableAccount;
+use crate::shared::User;
 
 /// What was paid for an account in one month, at most once. Deleting it is permanent, so the month
 /// can be paid again.
