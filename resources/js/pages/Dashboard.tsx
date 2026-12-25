@@ -1,10 +1,10 @@
 import { Link } from '@inertiajs/react';
 
-import Icon from '@/components/Icon';
-import PageHeader from '@/components/PageHeader';
-import StatusDonut from '@/components/StatusDonut';
-import { formatMonth } from '@/lib/date';
-import type { Counts } from '@/types/payable-accounts';
+import Icon from '@/shared/components/Icon';
+import PageHeader from '@/shared/components/PageHeader';
+import StatusDonut from '@/modules/home/StatusDonut';
+import { formatMonth } from '@/shared/lib/date';
+import type { Counts } from '@/modules/home/types';
 
 interface Props {
     /** `YYYY-MM` */

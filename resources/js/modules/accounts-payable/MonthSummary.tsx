@@ -1,6 +1,6 @@
-import { formatMoney } from '@/lib/money';
-import { payerColor } from '@/lib/payers';
-import type { Summary, UserOption } from '@/types/payable-accounts';
+import { formatMoney } from '@/shared/lib/money';
+import { payerColor } from '@/modules/accounts-payable/payers';
+import type { Summary, UserOption } from '@/modules/accounts-payable/types';
 
 interface Props {
     summary: Summary;

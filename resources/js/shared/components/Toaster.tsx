@@ -1,6 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 
-import { currentToasts, dismissToast, subscribeToToasts, type Toast } from '@/lib/toast';
+import { currentToasts, dismissToast, subscribeToToasts, type Toast } from '@/shared/lib/toast';
 
 const noToasts: Toast[] = [];
 

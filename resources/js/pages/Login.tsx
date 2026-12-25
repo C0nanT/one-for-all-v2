@@ -1,7 +1,7 @@
 import { Form } from '@inertiajs/react';
 
-import Button from '@/components/Button';
-import Field from '@/components/Field';
+import Button from '@/shared/components/Button';
+import Field from '@/shared/components/Field';
 
 export default function Login() {
     return (

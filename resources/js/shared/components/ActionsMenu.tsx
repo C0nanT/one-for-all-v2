@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-import Icon from '@/components/Icon';
+import Icon from '@/shared/components/Icon';
 
 interface Props {
     label: string;

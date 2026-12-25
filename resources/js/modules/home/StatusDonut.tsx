@@ -1,4 +1,4 @@
-import type { Counts } from '@/types/payable-accounts';
+import type { Counts } from '@/modules/home/types';
 
 const slices = [
     { key: 'paid', label: 'Paid', stroke: 'stroke-success', swatch: 'bg-success' },

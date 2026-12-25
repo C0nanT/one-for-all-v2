@@ -1,19 +1,19 @@
 import { Form, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
-import AccountActions from '@/components/AccountActions';
-import Button from '@/components/Button';
-import Dialog from '@/components/Dialog';
-import Field from '@/components/Field';
-import Icon from '@/components/Icon';
-import MonthNotes from '@/components/MonthNotes';
-import MonthSummary from '@/components/MonthSummary';
-import PageHeader from '@/components/PageHeader';
-import PaymentForm from '@/components/PaymentForm';
-import { formatMonth } from '@/lib/date';
-import { formatMoney } from '@/lib/money';
-import { payerColor } from '@/lib/payers';
-import type { Account, Note, Summary, UserOption } from '@/types/payable-accounts';
+import AccountActions from '@/modules/accounts-payable/AccountActions';
+import Button from '@/shared/components/Button';
+import Dialog from '@/shared/components/Dialog';
+import Field from '@/shared/components/Field';
+import Icon from '@/shared/components/Icon';
+import MonthNotes from '@/modules/accounts-payable/MonthNotes';
+import MonthSummary from '@/modules/accounts-payable/MonthSummary';
+import PageHeader from '@/shared/components/PageHeader';
+import PaymentForm from '@/modules/accounts-payable/PaymentForm';
+import { formatMonth } from '@/shared/lib/date';
+import { formatMoney } from '@/shared/lib/money';
+import { payerColor } from '@/modules/accounts-payable/payers';
+import type { Account, Note, Summary, UserOption } from '@/modules/accounts-payable/types';
 
 interface Props {
     /** `YYYY-MM` */

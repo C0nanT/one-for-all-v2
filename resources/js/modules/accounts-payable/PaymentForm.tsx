@@ -1,11 +1,11 @@
 import { Form } from '@inertiajs/react';
 import { useState } from 'react';
 
-import Button from '@/components/Button';
-import Field from '@/components/Field';
-import MoneyField from '@/components/MoneyField';
-import { amountToDigits } from '@/lib/money';
-import type { Payment, UserOption } from '@/types/payable-accounts';
+import Button from '@/shared/components/Button';
+import Field from '@/shared/components/Field';
+import MoneyField from '@/shared/components/MoneyField';
+import { amountToDigits } from '@/shared/lib/money';
+import type { Payment, UserOption } from '@/modules/accounts-payable/types';
 
 interface Props {
     action: string;
