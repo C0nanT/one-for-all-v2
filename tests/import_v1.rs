@@ -221,7 +221,10 @@ fn at(time: &str) -> Timestamp {
 async fn users_accounts_payments_and_notes_arrive_as_they_were(app: Application) -> laravel::Result<()> {
     filled_v1().await?;
 
-    app.command("v1:import").await.assert_successful();
+    app.command("v1:import")
+        .await
+        .assert_successful()
+        .assert_error_output_missing("filled in");
 
     for (table, rows) in [
         ("users", 2),
@@ -416,8 +419,7 @@ async fn cards_that_v2_cannot_hold_stop_the_import_and_are_all_named(app: Applic
     add_v1_cards().await?;
     v1("UPDATE transport_cards SET password = 'ilegivel' WHERE id = 51;
         UPDATE transport_cards SET password = substr(password, 5) WHERE id = 58;
-        UPDATE transport_cards SET name = repeat('a', 81) WHERE id = 54;
-        UPDATE transport_cards SET updated_at = NULL WHERE id = 58;")
+        UPDATE transport_cards SET name = repeat('a', 81) WHERE id = 54;")
     .await?;
 
     app.command("v1:import")
@@ -425,7 +427,6 @@ async fn cards_that_v2_cannot_hold_stop_the_import_and_are_all_named(app: Applic
         .assert_exit_code(1)
         .assert_error_output_contains("APP_KEY_V1: 51, 58.")
         .assert_error_output_contains("CPF 14 characters): 54.")
-        .assert_error_output_contains("Transport cards without a creation or update date: 58.")
         .assert_error_output_missing("ilegivel");
 
     assert_nothing_imported(&app).await;
@@ -595,8 +596,7 @@ async fn rows_that_v2_cannot_hold_stop_the_import_and_are_all_named(app: Applica
     filled_v1().await?;
     v1(
         "UPDATE payable_account_payments SET period = '2026-02-15' WHERE id IN (32, 37);
-        UPDATE payable_account_notes SET text = repeat('a', 1001) WHERE id = 41;
-        UPDATE users SET created_at = NULL WHERE id = 14;",
+        UPDATE payable_account_notes SET text = repeat('a', 1001) WHERE id = 41;",
     )
     .await?;
 
@@ -604,10 +604,62 @@ async fn rows_that_v2_cannot_hold_stop_the_import_and_are_all_named(app: Applica
         .await
         .assert_exit_code(1)
         .assert_error_output_contains("first day of a month: 32, 37.")
-        .assert_error_output_contains("more than 1000 characters: 41.")
-        .assert_error_output_contains("Users without a creation or update date: 14.");
+        .assert_error_output_contains("more than 1000 characters: 41.");
 
     assert_nothing_imported(&app).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = v1_key_app)]
+async fn missing_dates_are_filled_in_and_reported_by_table(app: Application) -> laravel::Result<()> {
+    filled_v1().await?;
+    add_v1_cards().await?;
+    v1("UPDATE users SET created_at = NULL WHERE id = 11;
+        UPDATE payable_accounts SET created_at = NULL, updated_at = NULL WHERE id IN (21, 25);
+        UPDATE payable_account_payments SET updated_at = NULL WHERE id = 31;
+        UPDATE payable_account_notes SET created_at = NULL WHERE id = 41;
+        UPDATE transport_cards SET updated_at = NULL WHERE id = 51;")
+    .await?;
+
+    let before = laravel::now().timestamp().as_second();
+    let result = app.command("v1:import").await;
+    let after = laravel::now().timestamp().as_second();
+
+    result.assert_successful();
+    for (table, ids) in [
+        ("users", "11"),
+        ("payable_accounts", "21, 25"),
+        ("payable_account_payments", "31"),
+        ("payable_account_notes", "41"),
+        ("transport_cards", "51"),
+    ] {
+        result.assert_error_output_contains(&format!(
+            "Rows of {table} without a creation or update date in v1, which was filled in: {ids}."
+        ));
+    }
+
+    // The other date is used when there is one...
+    let user = User::find_or_fail(11).await?;
+    assert_eq!([user.created_at, user.updated_at], [at("2025-02-03T04:05:06Z"); 2]);
+    let payment = PayableAccountPayment::find_or_fail(31).await?;
+    assert_eq!(
+        [payment.created_at, payment.updated_at],
+        [at("2026-01-05T08:00:00Z"); 2]
+    );
+    let note = PayableAccountNote::find_or_fail(41).await?;
+    assert_eq!([note.created_at, note.updated_at], [at("2026-02-11T14:00:00Z"); 2]);
+    let card = TransportCard::find_or_fail(51).await?;
+    assert_eq!([card.created_at, card.updated_at], [at("2026-03-19T08:00:00Z"); 2]);
+
+    // ...and the moment of the import otherwise, which the database may round up to the next second.
+    for id in [21, 25] {
+        let account = PayableAccount::find_or_fail(id).await?;
+        assert_eq!(account.created_at, account.updated_at);
+        assert!((before..=after + 1).contains(&account.created_at.as_second()));
+    }
+    let gym = PayableAccount::find_or_fail(25).await?;
+    assert_eq!(gym.deleted_at, Some(at("2026-02-20T12:30:00Z")));
 
     Ok(())
 }
