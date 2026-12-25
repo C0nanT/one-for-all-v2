@@ -9,6 +9,7 @@ use laravel::validation::ValidatesRequest;
 use serde::Serialize;
 use std::collections::HashMap;
 
+use crate::modules::accounts_payable::handlers::authorize_active_account;
 use crate::modules::accounts_payable::models::{PayableAccount, PayableAccountNote, PayableAccountPayment};
 use crate::modules::accounts_payable::period;
 use crate::modules::accounts_payable::summary::Summary;
@@ -136,12 +137,8 @@ pub struct AccountName {
 }
 
 impl ValidatesRequest for AccountName {
-    /// Runs before validation, so a deleted account is a 404 whatever was sent.
     async fn authorize(request: &Request) -> laravel::Result<bool> {
-        let account: PayableAccount = request.model("payable_account").await?;
-        account.abort_if_deleted()?;
-
-        Ok(true)
+        authorize_active_account(request).await
     }
 }
 
