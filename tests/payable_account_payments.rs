@@ -309,3 +309,245 @@ async fn every_user_can_be_picked_as_payer_by_name(app: Application) -> laravel:
 
     Ok(())
 }
+
+fn payment_of(account_id: u64, payment_id: u64) -> String {
+    format!("/accounts-payable/{account_id}/payments/{payment_id}")
+}
+
+/// A payment of 10 in `month` of 2026, paid by `payer`.
+async fn paid_in(account: &PayableAccount, payer: &User, month: i8) -> laravel::Result<PayableAccountPayment> {
+    create!(PayableAccountPayment::factory() {
+        payable_account_id: account.id,
+        payer_id: payer.id,
+        amount: Decimal::from(10),
+        period: date(2026, month, 1),
+    })
+    .await
+}
+
+async fn edit(
+    app: &Application,
+    user: &User,
+    payment: &PayableAccountPayment,
+    amount: &str,
+    payer_id: &str,
+    period: &str,
+) -> TestResponse {
+    app.put(payment_of(payment.payable_account_id, payment.id))
+        .acting_as(user)
+        .from(PAGE)
+        .form([("amount", amount), ("payer_id", payer_id), ("period", period)])
+        .await
+}
+
+#[laravel::test]
+async fn editing_a_payment_changes_the_amount_and_payer_in_the_same_month(app: Application) -> laravel::Result<()> {
+    let user = operator().await?;
+    let ana = create!(User::factory() { name: "Ana" }).await?;
+    let water = account("Water").await?;
+    let payment = paid_in(&water, &user, 2).await?;
+
+    let saved = edit(&app, &user, &payment, "25.5", &ana.id.to_string(), "2026-02").await;
+    saved.assert_redirect_to(PAGE).assert_redirect_back_without_errors();
+
+    app.get(PAGE)
+        .acting_as(&user)
+        .with_cookies_from(&saved)
+        .await
+        .assert_inertia()
+        .flash("success", "Payment saved.")
+        .equals("accounts.0.payment.id", payment.id)
+        .equals("accounts.0.payment.amount", "25.50")
+        .equals("accounts.0.payment.payer.id", ana.id)
+        .equals("accounts.0.payment.period", "2026-02");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_payment_can_move_to_a_free_month(app: Application) -> laravel::Result<()> {
+    let user = operator().await?;
+    let water = account("Water").await?;
+    let payment = paid_in(&water, &user, 2).await?;
+
+    edit(&app, &user, &payment, "10", &user.id.to_string(), "2026-03-20")
+        .await
+        .assert_redirect_back_without_errors();
+
+    app.get(PAGE)
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("accounts.0.status", "unpaid");
+    app.get("/accounts-payable?period=2026-03")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("accounts.0.payment.id", payment.id);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_payment_cannot_move_to_a_month_already_paid(app: Application) -> laravel::Result<()> {
+    let user = operator().await?;
+    let water = account("Water").await?;
+    let february = paid_in(&water, &user, 2).await?;
+    paid_in(&water, &user, 3).await?;
+
+    let saved = edit(&app, &user, &february, "20", &user.id.to_string(), "2026-03").await;
+
+    saved.assert_redirect_to(PAGE).assert_invalid(&["period"]);
+
+    app.get(PAGE)
+        .acting_as(&user)
+        .with_cookies_from(&saved)
+        .await
+        .assert_inertia()
+        .equals("errors.period", "The period has already been taken.")
+        .equals("accounts.0.payment.amount", "10.00");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn editing_to_zero_allows_removing_the_payer(app: Application) -> laravel::Result<()> {
+    let user = operator().await?;
+    let water = account("Water").await?;
+    let payment = paid_in(&water, &user, 2).await?;
+
+    edit(&app, &user, &payment, "0", "", "2026-02")
+        .await
+        .assert_redirect_back_without_errors();
+
+    app.get(PAGE)
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("accounts.0.status", "paid_zero")
+        .equals("accounts.0.payment.payer", json!(null));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn editing_a_payment_validates_every_field(app: Application) -> laravel::Result<()> {
+    let user = operator().await?;
+    let water = account("Water").await?;
+    let payment = paid_in(&water, &user, 2).await?;
+    let payer = user.id.to_string();
+
+    for (amount, payer_id, period, field) in [
+        ("", payer.as_str(), "2026-02", "amount"),
+        ("-1", payer.as_str(), "2026-02", "amount"),
+        ("1.500", payer.as_str(), "2026-02", "amount"),
+        ("10", "", "2026-02", "payer_id"),
+        ("10", "999999999", "2026-02", "payer_id"),
+        ("10", payer.as_str(), "", "period"),
+        ("10", payer.as_str(), "2026-13", "period"),
+    ] {
+        edit(&app, &user, &payment, amount, payer_id, period)
+            .await
+            .assert_invalid(&[field]);
+    }
+
+    app.assert_database_has(
+        "payable_account_payments",
+        json!({ "id": payment.id, "payer_id": user.id, "period": "2026-02-01" }),
+    )
+    .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_deleted_payment_leaves_the_account_unpaid_and_payable_again(app: Application) -> laravel::Result<()> {
+    let user = operator().await?;
+    let water = account("Water").await?;
+    let payment = paid_in(&water, &user, 2).await?;
+
+    let deleted = app
+        .delete(payment_of(water.id, payment.id))
+        .acting_as(&user)
+        .from(PAGE)
+        .await;
+    deleted.assert_redirect_to(PAGE);
+
+    app.get(PAGE)
+        .acting_as(&user)
+        .with_cookies_from(&deleted)
+        .await
+        .assert_inertia()
+        .flash("success", "Payment deleted.")
+        .equals("accounts.0.status", "unpaid");
+    app.assert_database_empty("payable_account_payments").await;
+
+    pay(&app, &user, &water, "30", &user.id.to_string(), "2026-02")
+        .await
+        .assert_redirect_back_without_errors();
+    app.assert_database_count("payable_account_payments", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_payment_is_only_reached_through_its_own_live_account(app: Application) -> laravel::Result<()> {
+    let user = operator().await?;
+    let water = account("Water").await?;
+    let energy = account("Energy").await?;
+    let gym = create!(PayableAccount::factory() {
+        name: "Gym",
+        deleted_at: laravel::now(),
+    })
+    .await?;
+    let of_water = paid_in(&water, &user, 2).await?;
+    let of_gym = paid_in(&gym, &user, 2).await?;
+
+    for url in [
+        payment_of(energy.id, of_water.id),
+        payment_of(gym.id, of_gym.id),
+        payment_of(water.id, 999_999_999),
+    ] {
+        for amount in ["0", "-1"] {
+            app.put(&url)
+                .acting_as(&user)
+                .form([("amount", amount), ("period", "2026-03")])
+                .await
+                .assert_status(404);
+        }
+
+        app.delete(&url).acting_as(&user).await.assert_status(404);
+    }
+
+    app.assert_database_has(
+        "payable_account_payments",
+        json!({ "id": of_water.id, "payer_id": user.id, "period": "2026-02-01" }),
+    )
+    .await;
+    app.assert_database_count("payable_account_payments", 2).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn changing_a_payment_needs_a_login(app: Application) -> laravel::Result<()> {
+    let user = operator().await?;
+    let water = account("Water").await?;
+    let payment = paid_in(&water, &user, 2).await?;
+
+    app.put(payment_of(water.id, payment.id))
+        .form([("amount", "0"), ("period", "2026-02")])
+        .await
+        .assert_redirect_to("/login");
+    app.delete(payment_of(water.id, payment.id))
+        .await
+        .assert_redirect_to("/login");
+
+    app.assert_database_has(
+        "payable_account_payments",
+        json!({ "id": payment.id, "payer_id": user.id }),
+    )
+    .await;
+
+    Ok(())
+}
