@@ -2,23 +2,29 @@
 //! connection. That connection runs in a transaction that is never committed, as the default one
 //! does, so the schema disappears with the test and only `v1` sees it.
 
-use app::models::{PayableAccount, PayableAccountNote, PayableAccountPayment, User};
+use app::models::{PayableAccount, PayableAccountNote, PayableAccountPayment, TransportCard, User};
 use laravel::config::database::Source;
+use laravel::crypt::{self, Cipher, Encrypter};
 use laravel::db::{self, AssertSqlSafe};
+use laravel::http::client;
 use laravel::model::create;
 use laravel::numeric::Decimal;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::civil::date;
 
+#[path = "fixtures/laravel_php.rs"]
+mod laravel_php;
+
 // "secret-password", hashed by PHP's `password_hash`...
 const V1_HASH: &str = "$2y$04$a00sXhTyLarJluVqJv6oIe39zZcRUDrmRAo3aeIuOn4SVlee0IjP2";
 
-const TABLES: [&str; 4] = [
+const TABLES: [&str; 5] = [
     "users",
     "payable_accounts",
     "payable_account_payments",
     "payable_account_notes",
+    "transport_cards",
 ];
 
 /// The v1 tables as its migrations leave them, without foreign keys so tests can break them.
@@ -61,6 +67,27 @@ const V1_TABLES: &str = "
         created_at timestamp(0),
         updated_at timestamp(0),
         deleted_at timestamp(0)
+    );
+    CREATE TABLE transport_cards (
+        id bigserial PRIMARY KEY,
+        name varchar(255) NOT NULL,
+        description text,
+        username varchar(255) NOT NULL,
+        password text NOT NULL,
+        card_number varchar(255) NOT NULL,
+        cpf varchar(255) NOT NULL,
+        created_at timestamp(0),
+        updated_at timestamp(0)
+    );
+    CREATE TABLE transport_card_balances (
+        id bigserial PRIMARY KEY,
+        transport_card_id bigint,
+        snapshot_date date NOT NULL,
+        balance numeric(10, 2) NOT NULL,
+        card_number varchar(255) NOT NULL,
+        raw_response json,
+        created_at timestamp(0),
+        updated_at timestamp(0)
     );
 ";
 
@@ -121,6 +148,46 @@ async fn empty_v1() -> laravel::Result<()> {
 async fn filled_v1() -> laravel::Result<()> {
     empty_v1().await?;
     v1(V1_ROWS).await
+}
+
+/// Three cards, with ids 51, 54 and 58, and a balance. Their passwords need the key in `v1_key_app`.
+async fn add_v1_cards() -> laravel::Result<()> {
+    let v1 = db::connection("v1")?;
+    let [plain, serialized, lookalike] = [laravel_php::PLAIN, laravel_php::SERIALIZED, laravel_php::LOOKALIKE];
+    db::query!(
+        v1,
+        "INSERT INTO transport_cards
+             (id, name, description, username, password, card_number, cpf, created_at, updated_at) VALUES
+             (51, 'Jotur', 'Ida e volta', 'fulana', {plain}, '0012345678', '00000000191',
+              '2026-03-19 08:00:00', '2026-06-01 09:30:00'),
+             (54, 'Default', NULL, 'beltrana', {serialized}, '0087654321', '00000000272',
+              '2026-03-18 13:01:02', '2026-03-18 13:01:02'),
+             (58, 'Estrela', NULL, 'sicrana', {lookalike}, '0055555555', '00000000353',
+              '2026-04-01 08:00:00', '2026-04-01 08:00:00')"
+    )
+    .insert()
+    .await?;
+    db::query!(
+        v1,
+        "INSERT INTO transport_card_balances (transport_card_id, snapshot_date, balance, card_number)
+         VALUES (51, '2026-06-01', 12.34, '0012345678')"
+    )
+    .insert()
+    .await?;
+
+    Ok(())
+}
+
+fn app_with_v1_key(key: &str) -> Application {
+    app::testing::configure().with_env("APP_KEY_V1", key).create()
+}
+
+fn v1_key_app() -> Application {
+    app_with_v1_key(laravel_php::KEY)
+}
+
+fn another_key_app() -> Application {
+    app_with_v1_key(&Encrypter::generate_key(Cipher::Aes256Cbc))
 }
 
 /// Run SQL in the v1 database.
@@ -226,9 +293,133 @@ async fn an_imported_user_logs_in_and_sees_the_old_total(app: Application) -> la
     Ok(())
 }
 
+#[laravel::test(app = v1_key_app)]
+async fn imported_cards_reach_tacom_with_their_original_passwords(app: Application) -> laravel::Result<()> {
+    filled_v1().await?;
+    add_v1_cards().await?;
+
+    app.command("v1:import").await.assert_successful();
+
+    let card = TransportCard::find_or_fail(51).await?;
+    assert_eq!(card.name, "Jotur");
+    assert_eq!(card.description.as_deref(), Some("Ida e volta"));
+    assert_eq!(card.username, "fulana");
+    assert_eq!(card.card_number, "0012345678");
+    assert_eq!(card.cpf, "00000000191");
+    assert_eq!(card.created_at, at("2026-03-19T08:00:00Z"));
+    assert_eq!(card.updated_at, at("2026-06-01T09:30:00Z"));
+    app.assert_database_count("transport_cards", 3).await;
+    app.assert_database_empty("transport_card_balances").await;
+
+    let user = User::find_or_fail(11).await?;
+    let tacom = client::fake()
+        .with("*/auth2/login", json!({ "access_token": "token-ficticio" }))
+        .with("*/findCartao/*", json!({ "saldo": 10 }))
+        .prevent_stray_requests();
+    for (id, username, password) in [
+        (51, "fulana", "senha-ficticia-v1"),
+        (54, "beltrana", "sênha-fictícia"),
+        (58, "sicrana", r#"s:5:"abc";"#),
+    ] {
+        app.get(format!("/transport-card/{id}/balance"))
+            .acting_as(&user)
+            .await
+            .assert_ok();
+        tacom.assert_sent(|request| {
+            request.url().ends_with("/auth2/login")
+                && request.data() == json!({ "username": username, "password": password })
+        });
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = v1_key_app)]
+async fn the_v1_key_is_not_accepted_outside_the_import(_app: Application) {
+    assert!(crypt::decrypt_string(laravel_php::PLAIN).is_err());
+}
+
+#[laravel::test(app = another_key_app)]
+async fn the_wrong_key_stops_the_import_and_names_every_card(app: Application) -> laravel::Result<()> {
+    filled_v1().await?;
+    add_v1_cards().await?;
+
+    app.command("v1:import")
+        .await
+        .assert_exit_code(1)
+        .assert_error_output_contains("APP_KEY_V1: 51, 54, 58.");
+
+    assert_nothing_imported(&app).await;
+
+    Ok(())
+}
+
 #[laravel::test]
+async fn cards_cannot_be_imported_without_the_v1_key(app: Application) -> laravel::Result<()> {
+    filled_v1().await?;
+    add_v1_cards().await?;
+
+    app.command("v1:import")
+        .await
+        .assert_exit_code(1)
+        .assert_error_output_contains("APP_KEY_V1: 51, 54, 58.");
+
+    assert_nothing_imported(&app).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = v1_key_app)]
+async fn cards_that_v2_cannot_hold_stop_the_import_and_are_all_named(app: Application) -> laravel::Result<()> {
+    filled_v1().await?;
+    add_v1_cards().await?;
+    v1("UPDATE transport_cards SET password = 'ilegivel' WHERE id IN (51, 58);
+        UPDATE transport_cards SET name = repeat('a', 81) WHERE id = 54;
+        UPDATE transport_cards SET updated_at = NULL WHERE id = 58;")
+    .await?;
+
+    app.command("v1:import")
+        .await
+        .assert_exit_code(1)
+        .assert_error_output_contains("APP_KEY_V1: 51, 58.")
+        .assert_error_output_contains("CPF 14 characters): 54.")
+        .assert_error_output_contains("Transport cards without a creation or update date: 58.")
+        .assert_error_output_missing("ilegivel");
+
+    assert_nothing_imported(&app).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = v1_key_app)]
+async fn a_card_number_or_cpf_with_other_characters_is_kept_and_reported_by_id(
+    app: Application,
+) -> laravel::Result<()> {
+    filled_v1().await?;
+    add_v1_cards().await?;
+    v1("UPDATE transport_cards SET cpf = '000.000.001-91' WHERE id = 51;
+        UPDATE transport_cards SET card_number = '00.55-X' WHERE id = 58;")
+    .await?;
+
+    app.command("v1:import")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("Transport card 51 has")
+        .assert_error_output_missing("Transport card 54 has")
+        .assert_error_output_contains("Transport card 58 has")
+        .assert_error_output_missing("000.000.001-91")
+        .assert_error_output_missing("00.55-X");
+
+    assert_eq!(TransportCard::find_or_fail(51).await?.cpf, "000.000.001-91");
+    assert_eq!(TransportCard::find_or_fail(58).await?.card_number, "00.55-X");
+
+    Ok(())
+}
+
+#[laravel::test(app = v1_key_app)]
 async fn the_summary_shows_both_databases_without_secrets(app: Application) -> laravel::Result<()> {
     filled_v1().await?;
+    add_v1_cards().await?;
 
     let result = app.command("v1:import").await;
 
@@ -239,7 +430,18 @@ async fn the_summary_shows_both_databases_without_secrets(app: Application) -> l
     for text in ["2026-01", "100.10", "2026-02", "1350.30"] {
         result.assert_output_contains(text);
     }
-    for secret in [V1_HASH, "$2y$", "secret-password", "token-ficticio"] {
+    for secret in [
+        V1_HASH,
+        "$2y$",
+        "secret-password",
+        "token-ficticio",
+        laravel_php::KEY,
+        laravel_php::PLAIN,
+        "senha-ficticia-v1",
+        "sênha-fictícia",
+        "0012345678",
+        "00000000191",
+    ] {
         result.assert_output_missing(secret).assert_error_output_missing(secret);
     }
 
@@ -264,8 +466,31 @@ async fn a_database_in_use_is_refused(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
+async fn cards_and_balances_in_use_are_refused(app: Application) -> laravel::Result<()> {
+    filled_v1().await?;
+    let card = create!(TransportCard::factory() {}).await?;
+    db::query!(
+        "INSERT INTO transport_card_balances
+             (transport_card_id, day, balance, card_number, fetched_at, created_at, updated_at)
+         VALUES ({card.id}, '2026-06-01', 10, '0012345678', now(), now(), now())"
+    )
+    .insert()
+    .await?;
+
+    app.command("v1:import")
+        .await
+        .assert_exit_code(1)
+        .assert_error_output_contains("have rows: transport_cards, transport_card_balances.");
+
+    app.assert_database_empty("users").await;
+
+    Ok(())
+}
+
+#[laravel::test(app = v1_key_app)]
 async fn a_dry_run_checks_everything_and_writes_nothing(app: Application) -> laravel::Result<()> {
     filled_v1().await?;
+    add_v1_cards().await?;
     let sequence = "SELECT last_value::text || is_called::text FROM payable_accounts_id_seq";
     let before = db::default_connection()?.query(sequence).scalar::<String>().await?;
 
@@ -273,6 +498,7 @@ async fn a_dry_run_checks_everything_and_writes_nothing(app: Application) -> lar
         .await
         .assert_successful()
         .assert_output_contains("1350.30")
+        .assert_output_contains("transport_cards")
         .assert_error_output_contains("Nothing was imported.");
 
     assert_nothing_imported(&app).await;
@@ -291,7 +517,7 @@ async fn a_dry_run_checks_everything_and_writes_nothing(app: Application) -> lar
 #[laravel::test]
 async fn a_failure_halfway_undoes_everything(app: Application) -> laravel::Result<()> {
     filled_v1().await?;
-    // Notes are written last, and this one's author doesn't exist...
+    // Notes are written after users, accounts and payments, and this one's author doesn't exist...
     v1("UPDATE payable_account_notes SET user_id = 999 WHERE id = 46").await?;
 
     app.command("v1:import").await.assert_exit_code(1);
@@ -378,12 +604,13 @@ async fn an_email_with_capitals_is_kept_and_reported_by_id(app: Application) -> 
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = v1_key_app)]
 async fn new_rows_follow_the_imported_ids(app: Application) -> laravel::Result<()> {
     filled_v1().await?;
+    add_v1_cards().await?;
     app.command("v1:import").await.assert_successful();
 
-    assert_eq!(create_one_of_each().await?, [15, 26, 38, 47]);
+    assert_eq!(create_one_of_each().await?, [15, 26, 38, 47, 59]);
 
     Ok(())
 }
@@ -393,13 +620,13 @@ async fn new_rows_start_at_one_in_tables_that_stayed_empty(app: Application) -> 
     empty_v1().await?;
     app.command("v1:import").await.assert_successful();
 
-    assert_eq!(create_one_of_each().await?, [1, 1, 1, 1]);
+    assert_eq!(create_one_of_each().await?, [1, 1, 1, 1, 1]);
 
     Ok(())
 }
 
-/// The ids given to a new user, account, payment and note.
-async fn create_one_of_each() -> laravel::Result<[u64; 4]> {
+/// The ids given to a new user, account, payment, note and card.
+async fn create_one_of_each() -> laravel::Result<[u64; 5]> {
     let user = create!(User::factory() {}).await?;
     let account = create!(PayableAccount::factory() {}).await?;
     let payment = create!(PayableAccountPayment::factory() { payable_account_id: account.id }).await?;
@@ -412,7 +639,9 @@ async fn create_one_of_each() -> laravel::Result<[u64; 4]> {
     })
     .await?;
 
-    Ok([user.id, account.id, payment.id, note.id])
+    let card = create!(TransportCard::factory() {}).await?;
+
+    Ok([user.id, account.id, payment.id, note.id, card.id])
 }
 
 #[laravel::test]
