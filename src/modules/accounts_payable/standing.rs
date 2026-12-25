@@ -1,13 +1,17 @@
-use laravel::head::{self, Head};
-use laravel::inertia::{self, Page, props};
 use serde::Serialize;
 
 use crate::modules::accounts_payable::models::{PayableAccount, PayableAccountPayment};
 use crate::modules::accounts_payable::period;
 
+pub(crate) struct MonthStanding {
+    /// `YYYY-MM`
+    pub(crate) period: String,
+    pub(crate) counts: Counts,
+}
+
 /// How the accounts stand in one month.
 #[derive(Serialize)]
-struct Counts {
+pub(crate) struct Counts {
     paid: u64,
     unpaid: u64,
     paid_zero: u64,
@@ -28,8 +32,8 @@ impl Counts {
     }
 }
 
-#[laravel::auth::page(home)]
-pub async fn show() -> laravel::Result<Page> {
+/// The standing of the month the screens open on when none is asked for.
+pub(crate) async fn default_month_standing() -> laravel::Result<MonthStanding> {
     let period = period::default()?;
 
     let payments = PayableAccountPayment::query()
@@ -41,13 +45,8 @@ pub async fn show() -> laravel::Result<Page> {
         .count()
         .await?;
 
-    head::merge(Head::new().title("Dashboard"));
-
-    Ok(inertia::render(
-        "Dashboard",
-        props! {
-            period => period::format(period),
-            counts => Counts::new(active_accounts, &payments),
-        },
-    ))
+    Ok(MonthStanding {
+        period: period::format(period),
+        counts: Counts::new(active_accounts, &payments),
+    })
 }

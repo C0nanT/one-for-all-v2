@@ -1,4 +1,4 @@
-use app::http::handlers::{dashboard, sessions};
+use app::modules::home::handlers::{dashboard, sessions};
 use app::shared::User;
 use laravel::db;
 use laravel::model::create;

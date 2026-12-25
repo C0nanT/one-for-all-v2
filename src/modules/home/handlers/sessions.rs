@@ -5,7 +5,7 @@ use laravel::inertia::{self, Inertia, Page};
 use laravel::prelude::*;
 use laravel::rate_limit::Limit;
 
-use crate::http::handlers::dashboard;
+use crate::modules::home::handlers::dashboard;
 use crate::shared::User;
 
 #[laravel::input]

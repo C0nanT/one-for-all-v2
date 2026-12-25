@@ -1,4 +1,4 @@
-use app::http::handlers::sessions;
+use app::modules::home::handlers::sessions;
 use app::shared::User;
 use laravel::model::create;
 use laravel::testing::prelude::*;
