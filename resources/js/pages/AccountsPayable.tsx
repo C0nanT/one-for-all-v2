@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Button from '@/components/Button';
 import Dialog from '@/components/Dialog';
 import Field from '@/components/Field';
+import MonthSummary, { type Summary } from '@/components/MonthSummary';
 import PaymentActions from '@/components/PaymentActions';
 import PaymentForm, { type Payment, type UserOption } from '@/components/PaymentForm';
 import { formatMoney } from '@/lib/money';
@@ -20,6 +21,7 @@ interface Props {
     period: string;
     min_period: string;
     accounts: Account[];
+    summary: Summary;
     users: UserOption[];
 }
 
@@ -40,7 +42,7 @@ function shift(period: string, months: number) {
     return new Date(Date.UTC(year, month - 1 + months)).toISOString().slice(0, 7);
 }
 
-export default function AccountsPayable({ period, min_period, accounts, users }: Props) {
+export default function AccountsPayable({ period, min_period, accounts, summary, users }: Props) {
     const [creating, setCreating] = useState(false);
     const [paying, setPaying] = useState<Account>();
     const { url } = usePage();
@@ -76,6 +78,8 @@ export default function AccountsPayable({ period, min_period, accounts, users }:
                     Next
                 </Link>
             </nav>
+
+            <MonthSummary summary={summary} />
 
             {accounts.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No accounts yet.</p>
