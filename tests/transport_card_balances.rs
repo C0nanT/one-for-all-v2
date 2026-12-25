@@ -110,6 +110,31 @@ async fn tacom_receives_the_original_credentials_and_the_leading_zeros(app: Appl
     Ok(())
 }
 
+/// Imported cards keep whatever characters v1 had.
+#[laravel::test(app = custom_tacom)]
+async fn other_characters_in_the_number_or_cpf_never_change_the_path(app: Application) -> laravel::Result<()> {
+    let user = operator().await?;
+    let tacom = tacom_answering(json!({ "saldo": 10 }));
+
+    let card = create!(TransportCard::factory() { card_number: "../00?x=1#y", cpf: "0/1 %2F" }).await?;
+    app.get(balance_path(&card)).acting_as(&user).await.assert_ok();
+    tacom.assert_sent(|request| {
+        request.url()
+            == "https://tacom.example/citsoa-recarga/v1/citsbe/recarga/solicitacaocarga/v2/findCartao/..%2F00%3Fx%3D1%23y/0/0%2F1%20%252F"
+    });
+
+    // A whole `..` would climb the path even encoded, so nothing is looked up...
+    let card = create!(TransportCard::factory() { cpf: ".." }).await?;
+    app.get(balance_path(&card))
+        .acting_as(&user)
+        .await
+        .assert_status(502)
+        .assert_json(json!({ "message": UNAVAILABLE }));
+    tacom.assert_sent_count(3);
+
+    Ok(())
+}
+
 fn default_tacom() -> Application {
     app::testing::configure().with_env("TACOM_BASE_URL", "").create()
 }
